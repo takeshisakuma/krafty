@@ -108,6 +108,51 @@ const PAGE = `<style>
   </div>
 </main>`;
 
+/* What a page can still do to the words once colour, size and position are
+   plain. Kept apart from PAGE because it also dresses html and body. */
+const DRESSED = `<style>
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  html { writing-mode: vertical-rl; }
+  body { position: absolute; left: 400px; transform: translateX(100px); height: 100px;
+    border: 9px solid red; letter-spacing: 5px; filter: grayscale(1); }
+  body::before { content: "PSEUDO"; display: block; height: 200px; }
+  #gradient { background: linear-gradient(red, blue); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  #zero, #wide { display: flex; }
+  #zero > * { flex: 1 1 0px; }
+  #wide > * { flex: 0 0 300px; }
+  #moved { translate: -900px 0; rotate: 20deg; scale: 2; }
+  #cap::first-letter { font-size: 80px; color: red; float: left; }
+  #cap::first-line { color: lime; }
+  #swap { display: flex; }
+  #swap-a { order: 2; }
+  #rows { display: grid; grid-auto-rows: 300px; }
+  #square { aspect-ratio: 1; }
+  #fade { opacity: 0; animation: fade 60s 60s forwards; }
+  #type { font-style: italic; font-variant: small-caps; font-stretch: 50%; font-feature-settings: "palt";
+    -webkit-text-stroke: 2px red; text-emphasis: dot; text-align-last: center; text-combine-upright: all;
+    vertical-align: super; word-break: break-all; initial-letter: 3; }
+  #effect { filter: blur(2px); backdrop-filter: blur(2px); mix-blend-mode: difference;
+    mask-image: linear-gradient(#000, transparent); zoom: 2; outline: 3px solid red; transition: all 3s;
+    -webkit-box-reflect: below; }
+  #indent { text-indent: -9999px; }
+</style>
+<h2 id="gradient">Gradient heading</h2>
+<div id="zero"><div id="zero-a">One</div><div id="zero-b">Two</div></div>
+<div id="wide"><div id="wide-a">One</div><div id="wide-b">Two</div></div>
+<div id="moved">Moved</div>
+<p id="cap">Once upon a time</p>
+<p id="linked"><a id="linked-a" href="#x">Linked</a> words</p>
+<div id="swap"><div id="swap-a">First</div><div id="swap-b">Second</div></div>
+<div id="rows"><div id="rows-a">Short</div></div>
+<div id="square">Short</div>
+<p id="fade">Faded in</p>
+<div id="type">Type</div>
+<div id="effect">Effect</div>
+<p>x<sup id="sup">2</sup> <em><span id="stress">stress</span></em></p>
+<div id="indent">Replaced by a picture</div>
+<button id="focus" type="button">Focus</button>
+<svg width="20" height="20"><mask id="m"></mask><g id="part" mask="url(#m)"></g></svg>`;
+
 test("manuscript checker", async (t) => {
   await t.test("reads as a column and leaves hidden content hidden", async () => {
     const seen = await withPage(
@@ -701,6 +746,161 @@ test("manuscript checker", async (t) => {
       `an off-screen drawer should stay off screen, got ${seen.during.drawerLeft}`
     );
     assert.deepStrictEqual(seen.after, { position: "fixed", pin: false, inline: "" });
+  });
+
+  await t.test("undoes what else a page does to its words", async () => {
+    const seen = await withPage(
+      {
+        html: DRESSED,
+        checkers: ["manuscriptCheck"],
+        width: 900,
+        height: 700,
+      },
+      async (page) => {
+        await page.focus("#focus");
+        await page.keyboard.press("Shift");
+        await page.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        );
+
+        return page.evaluate(() => {
+          /**
+           * @param {string} id
+           */
+          const get = (id) => {
+            const el = document.getElementById(id);
+            if (!el) throw new Error(`no #${id}`);
+            return el;
+          };
+          /**
+           * @param {string} id
+           */
+          const rect = (id) => {
+            const { left, top, bottom, height } = get(id).getBoundingClientRect();
+            return { left, top, bottom, height };
+          };
+          /**
+           * @param {string} id
+           * @param {string[]} names
+           */
+          const styles = (id, names) => {
+            const cs = getComputedStyle(get(id));
+            return Object.fromEntries(names.map((name) => [name, cs.getPropertyValue(name)]));
+          };
+          const body = getComputedStyle(document.body);
+          const cap = getComputedStyle(get("cap"), "::first-letter");
+
+          const result = {
+            root: getComputedStyle(document.documentElement).writingMode,
+            body: {
+              position: body.position,
+              transform: body.transform,
+              filter: body.filter,
+              border: body.borderTopWidth,
+              spacing: body.letterSpacing,
+              before: getComputedStyle(document.body, "::before").content,
+              left: document.body.getBoundingClientRect().left,
+            },
+            fill: styles("gradient", ["-webkit-text-fill-color"]),
+            zero: [rect("zero-a"), rect("zero-b")],
+            wide: rect("wide-a").height,
+            moved: { ...styles("moved", ["translate", "rotate", "scale"]), left: rect("moved").left },
+            cap: { size: cap.fontSize, color: cap.color, float: cap.cssFloat },
+            line: getComputedStyle(get("cap"), "::first-line").color,
+            link: getComputedStyle(get("linked-a")).color,
+            swap: [rect("swap-a").top, rect("swap-b").top],
+            rows: rect("rows-a").height,
+            square: rect("square").height,
+            fade: styles("fade", ["opacity"]).opacity,
+            type: styles("type", [
+              "font-style",
+              "font-variant-caps",
+              "font-stretch",
+              "font-feature-settings",
+              "-webkit-text-stroke-width",
+              "text-emphasis-style",
+              "text-align-last",
+              "text-combine-upright",
+              "vertical-align",
+              "word-break",
+            ]),
+            effect: styles("effect", [
+              "filter",
+              "backdrop-filter",
+              "mix-blend-mode",
+              "mask-image",
+              "zoom",
+              "outline-style",
+              "transition-duration",
+              "-webkit-box-reflect",
+            ]),
+            sup: styles("sup", ["vertical-align"])["vertical-align"],
+            stress: styles("stress", ["font-style"])["font-style"],
+            indent: styles("indent", ["text-indent"])["text-indent"],
+            focus: styles("focus", ["outline-style"])["outline-style"],
+            part: styles("part", ["mask-image"])["mask-image"],
+            outlined: "",
+          };
+
+          document.body.classList.add("kraftyOutlineChecker");
+          result.outlined = styles("effect", ["outline-style"])["outline-style"];
+          return result;
+        });
+      }
+    );
+
+    assert.strictEqual(seen.root, "horizontal-tb");
+    assert.deepStrictEqual(seen.body, {
+      position: "static",
+      transform: "none",
+      filter: "none",
+      border: "0px",
+      spacing: "normal",
+      before: "none",
+      left: 0,
+    });
+    assert.strictEqual(seen.fill["-webkit-text-fill-color"], "rgb(26, 26, 26)");
+    assert.ok(seen.zero[0].height > 20, "a zero basis should not flatten the line");
+    assert.ok(seen.zero[1].top >= seen.zero[0].bottom - 1, "flex items should not overlap");
+    assert.ok(seen.wide < 60, `a width basis should not become a height, got ${seen.wide}`);
+    assert.deepStrictEqual(seen.moved, { translate: "none", rotate: "none", scale: "none", left: 24 });
+    assert.deepStrictEqual(seen.cap, { size: "18px", color: "rgb(26, 26, 26)", float: "none" });
+    assert.strictEqual(seen.line, "rgb(26, 26, 26)");
+    assert.strictEqual(seen.link, "rgb(6, 69, 173)");
+    assert.ok(seen.swap[0] < seen.swap[1], "items should follow the source order");
+    assert.ok(seen.rows < 60, `a fixed row should drop to its text, got ${seen.rows}`);
+    assert.ok(seen.square < 60, `a ratio should not hold a height, got ${seen.square}`);
+    assert.strictEqual(seen.fade, "1", "text that fades in should be readable");
+    assert.deepStrictEqual(seen.type, {
+      "font-style": "normal",
+      "font-variant-caps": "normal",
+      "font-stretch": "100%",
+      "font-feature-settings": "normal",
+      "-webkit-text-stroke-width": "0px",
+      "text-emphasis-style": "none",
+      "text-align-last": "auto",
+      "text-combine-upright": "none",
+      "vertical-align": "baseline",
+      "word-break": "normal",
+    });
+    assert.deepStrictEqual(seen.effect, {
+      filter: "none",
+      "backdrop-filter": "none",
+      "mix-blend-mode": "normal",
+      "mask-image": "none",
+      zoom: "1",
+      "outline-style": "none",
+      "transition-duration": "0s",
+      "-webkit-box-reflect": "none",
+    });
+
+    /* Left as they are: these carry meaning, or are not the skin's. */
+    assert.strictEqual(seen.sup, "super");
+    assert.strictEqual(seen.stress, "italic");
+    assert.strictEqual(seen.indent, "-9999px");
+    assert.notStrictEqual(seen.focus, "none", "the focus ring should stay");
+    assert.ok(seen.part.includes("#m"), "a drawing keeps its own mask");
+    assert.strictEqual(seen.outlined, "solid", "the outline checker should still draw");
   });
 
   await t.test("leaves nothing behind when toggled off", async () => {

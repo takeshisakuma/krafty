@@ -361,8 +361,75 @@ $alertColor: #f00;
   }
 }
 
+/* What decorates the letters rather than being the words. Shared by the
+   body and everything in it. The transparent fill is the one that matters
+   most: a gradient heading is its background showing through see-through
+   letters, and with the background gone the heading would be blank.
+   Direction is the language's, not the design's, and an indent of -9999px
+   is hiding words, so neither is here. */
+@mixin manuscriptLetters {
+  -webkit-text-fill-color: currentcolor !important;
+  -webkit-text-stroke: 0 !important;
+  font-style: normal !important;
+  font-variant: normal !important;
+  font-stretch: normal !important;
+  font-feature-settings: normal !important;
+  font-variation-settings: normal !important;
+  font-size-adjust: none !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  word-break: normal !important;
+  /* Without the page's break-all a long address would leave the column. */
+  overflow-wrap: break-word !important;
+  text-align-last: auto !important;
+  text-combine-upright: none !important;
+  text-emphasis: none !important;
+}
+
+/* Effects laid over a box. None of these is on a drawing's own parts,
+   where a mask or a filter is an attribute and part of the picture. */
+@mixin manuscriptEffects {
+  filter: none !important;
+  backdrop-filter: none !important;
+  mix-blend-mode: normal !important;
+  mask: none !important;
+  -webkit-box-reflect: initial !important;
+  zoom: 1 !important;
+}
+
+/* Animations run to their end at once instead of being removed: text that
+   fades in starts at opacity 0, and with no animation it would stay there. */
+@mixin manuscriptStill {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+}
+
+@mixin manuscriptFirst {
+  font: inherit !important;
+  color: inherit !important;
+  -webkit-text-fill-color: currentcolor !important;
+  background: none !important;
+  letter-spacing: inherit !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+
+@mixin manuscriptUnplaced {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto !important;
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+}
+
 html.kraftyManuscriptRoot {
   background: #fff !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
 }
 
 .kraftyManuscriptChecker {
@@ -384,14 +451,31 @@ html.kraftyManuscriptRoot {
   text-align: start !important;
   column-count: auto !important;
   column-width: auto !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  float: none !important;
+  border: 0 !important;
+  outline: none !important;
+
+  @include manuscriptUnplaced;
+  @include manuscriptLetters;
+  @include manuscriptEffects;
+  @include manuscriptStill;
+
+  &::before,
+  &::after {
+    content: none !important;
+  }
 
   @include manuscript {
+    @include manuscriptLetters;
+    @include manuscriptStill;
+
     font-family: system-ui, sans-serif !important;
     font-size: 18px !important;
     font-weight: 400 !important;
     line-height: 1.6 !important;
-    letter-spacing: normal !important;
-    word-spacing: normal !important;
     text-transform: none !important;
     text-shadow: none !important;
     text-align: start !important;
@@ -412,6 +496,11 @@ html.kraftyManuscriptRoot {
     align-content: normal !important;
     justify-items: normal !important;
     align-self: auto !important;
+    /* The row is a column now, so a basis meant as a width would be a
+       height: 300px leaves a blank and 0 stacks the lines on each other. */
+    flex-basis: auto !important;
+    flex-grow: 0 !important;
+    order: 0 !important;
     grid-template-columns: 1fr !important;
     /* `1fr` sizes the first track only. An area template names further
        tracks, and a child placed on a named area or an explicit column
@@ -421,6 +510,7 @@ html.kraftyManuscriptRoot {
        column. */
     grid-template-areas: none !important;
     grid-auto-flow: row !important;
+    grid-auto-rows: auto !important;
     grid-area: auto !important;
     /* auto, not 1. A count of 1 is still a multi-column box, and a fixed
        height then spills the next block into a column on the right. */
@@ -442,14 +532,50 @@ html.kraftyManuscriptRoot {
     width: auto !important;
   }
 
+  @include manuscript(":not(svg *)") {
+    @include manuscriptEffects;
+  }
+
+  /* Not on a replaced element, whose ratio is its own shape. */
+  @include manuscript(
+    ":not(img, video, canvas, svg, iframe, embed, object)"
+  ) {
+    aspect-ratio: auto !important;
+  }
+
+  /* A raised or lowered figure is part of what the text says. */
+  @include manuscript(":not(sub, sup)") {
+    vertical-align: baseline !important;
+  }
+
+  /* The focus ring stays, or the page could not be used from a keyboard.
+     The outline checker draws with this same property, so its marks stay.
+     :where() keeps this lighter than the box a hovered link draws. */
+  &:where(:not(.kraftyOutlineChecker)) {
+    @include manuscript("*", "", ":not(:focus-visible)") {
+      outline: none !important;
+    }
+  }
+
+  /* A drop cap or a coloured first line reads like the rest of the text. */
+  @include manuscript("*", "::first-letter") {
+    @include manuscriptFirst;
+    float: none !important;
+    initial-letter: normal !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  @include manuscript("*", "::first-line") {
+    @include manuscriptFirst;
+  }
+
   /* Position stays put on a box the script marked hold: it is invisible,
      and pulling it into the line would leave a hole. Everything else that
      was placed — a button pinned to a corner, a bar — joins the words. */
   @include manuscript("*", "", ":not([data-krafty-manuscript-hold])") {
-    position: static !important;
-    inset: auto !important;
-    z-index: auto !important;
-    transform: none !important;
+    @include manuscriptUnplaced;
   }
 
   /* A button's fill, arrow and duplicate label are usually a pseudo.
@@ -533,7 +659,7 @@ html.kraftyManuscriptRoot {
     font-weight: 700 !important;
   }
 
-  @include manuscript(":is(em, i, cite)") {
+  @include manuscript(":is(em, i, cite, em *, i *, cite *)") {
     font-style: italic !important;
   }
 
