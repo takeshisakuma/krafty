@@ -431,6 +431,12 @@ ready.
 | 0.17.1 | Popup width cap: stop the toolbar menu hitting Chrome’s 800px ceiling (long QR URL / font zoom on some Macs) — shipped |
 | 0.18.0 | 27 squint test — a blur lens beside Brightness · Nest Check content models brought current (hgroup, menu, search, slot, customizable `select`, `dl` div wrappers) — shipped |
 | 0.18.1 | Fixes: alt labels no longer rebuilt under the pointer (a label open on hover snapped shut), alt watchers stopped on toggle-off (labels came back on scroll/load), popup QR moved to its own view so the menu fits Chrome’s 600px height — shipped |
+| 0.18.2 | Spacing, Tab, Target and Dummy checks · Head and Markup also note a viewport that forbids zoom, an extra typeless submit button, a label matching nothing, a video with no caption track — shipped |
+| 0.18.3 | Less noise: long titles as a character count, JSON-LD only when invalid, reserved image boxes and sprite sheets left out, repeated rows grouped, one colour counted once across opacities — shipped |
+| 0.19.0 | Manuscript Check · Reset · a dummy patch shares the layer of what it covers — shipped |
+| 0.19.2 | Manuscript: one column through named grid areas, links only as wide as their words — shipped (no 0.19.1) |
+| 0.19.3 | Manuscript: undo the page CSS that still got through — shipped |
+| 0.19.4 | Fixes: the copied review waits for late findings and carries what was not measured · shadow DOM named as not checked · http links no longer called mixed content · a stylesheet inside an icon no longer counts as a name · Token Check stays off, leaves out Krafty’s own overlays, lists the page background · one Tab stop per radio group |
 
 0.10.0 starts with a debt: item 19 was committed after 0.9.0 was submitted
 and is not in the build under review, so it ships whatever else does. The
