@@ -253,6 +253,25 @@ test("token checker", async (t) => {
     );
   });
 
+  await t.test("counts one stack however its letters are cased", async () => {
+    /* A font name is matched without regard to case, so these are the same
+       font. A quoted "serif" is a font of that name, and not the generic. */
+    const result = await check(`
+      <p style="font-family: Lato, Arial, sans-serif">one</p>
+      <p style="font-family: lato, arial, sans-serif">two</p>
+      <p style="font-family: 'LATO', Arial, SANS-SERIF">three</p>
+      <p style="font-family: Lato, sans-serif">four</p>
+      <p style="font-family: serif">five</p>
+      <p style="font-family: 'serif'">six</p>
+    `);
+
+    assert.strictEqual(result.fonts.length, 4, result.fonts.join(" / "));
+    assert.ok(
+      result.fonts.includes("Lato, Arial, sans-serif"),
+      "written as the page first writes it"
+    );
+  });
+
   await t.test("ignores krafty panel chrome", async () => {
     const result = await check(`
       <style>p { color: rgb(1, 2, 3); font-family: serif; }</style>

@@ -420,12 +420,15 @@
 
       if (stack !== "") {
         const primary = primaryFont(stack);
-        const existingFont = fonts.get(stack);
+        /* Font names are matched without regard to case: Lato and lato are
+           one font. The row keeps the first spelling met. */
+        const key = stack.toLowerCase();
+        const existingFont = fonts.get(key);
 
         if (existingFont) {
           existingFont.count += 1;
         } else {
-          fonts.set(stack, {
+          fonts.set(key, {
             stack,
             primary,
             count: 1,
