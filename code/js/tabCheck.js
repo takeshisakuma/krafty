@@ -243,10 +243,10 @@
       },
     });
 
-    const { report } = kraftyFindings(kraftySection(body, "sectionChecks"));
+    const { reportAbsent } = kraftyFindings(kraftySection(body, "sectionChecks"));
 
     if (ordered.length === 0) {
-      report("note", "tabNone");
+      reportAbsent("note", "tabNone");
     }
 
     if (ordered.length > 0) {

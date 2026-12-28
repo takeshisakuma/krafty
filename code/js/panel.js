@@ -376,6 +376,77 @@
   };
 
   /**
+   * How many components on the page keep something inside a shadow root.
+   *
+   * No reporting checker looks in there, so this is what their panels have
+   * to own up to. A root holding only slots and styles is not counted: what
+   * shows through it is the page's own markup, which was read. Closed roots
+   * are visible to an extension through chrome.dom and not to the page.
+   *
+   * @returns {number}
+   */
+  const unseenComponents = () => {
+    let count = 0;
+
+    for (const host of document.querySelectorAll("*")) {
+      if (
+        !(host instanceof HTMLElement) ||
+        host.classList.contains("kraftyPanel")
+      ) {
+        continue;
+      }
+
+      const root =
+        globalThis.chrome?.dom?.openOrClosedShadowRoot?.(host) ??
+        host.shadowRoot;
+
+      if (
+        root &&
+        (root.querySelector(":not(slot, style, link, script)") ||
+          [...root.childNodes].some(
+            (node) =>
+              node.nodeType === Node.TEXT_NODE &&
+              (node.textContent ?? "").trim() !== ""
+          ))
+      ) {
+        count += 1;
+      }
+    }
+
+    return count;
+  };
+
+  /**
+   * The line saying what was not read, or "" when everything was.
+   *
+   * @returns {string}
+   */
+  globalThis.kraftyUnseenText = () => {
+    const count = unseenComponents();
+
+    return count === 0 ? "" : kraftyCount("shadowUnseen", count);
+  };
+
+  /**
+   * Put that line in a panel, beside the summary it qualifies.
+   *
+   * @param {HTMLElement} into
+   * @returns {string} the line, for a copy button to carry
+   */
+  globalThis.kraftyUnseenNote = (into) => {
+    const text = kraftyUnseenText();
+
+    if (text !== "") {
+      const note = document.createElement("p");
+      note.className = "kraftyNote kraftyUnseen";
+      note.textContent = text;
+      into.appendChild(note);
+    }
+
+    return text;
+  };
+
+  /**
    * The findings block: a count, a button that copies the lot, and the list
    * itself. Two checkers report this way and a third would have made a third
    * copy, so it lives here rather than in whichever checker wrote it first.
@@ -387,10 +458,14 @@
    * Findings are appended as they are discovered, so a check that has to wait
    * for a network round trip reports through the same path.
    *
+   * `readsPage: false` is for the head checker, whose subject cannot hold a
+   * component, so what one hides is nothing it missed.
+   *
    * @param {HTMLElement} into
-   * @returns {{ report: (level: "alert" | "note", key: string, substitutions?: string[]) => void, reportText: (level: "alert" | "note", text: string) => void }}
+   * @param {{ readsPage?: boolean }} [options]
+   * @returns {ReturnType<typeof kraftyFindings>}
    */
-  globalThis.kraftyFindings = (into) => {
+  globalThis.kraftyFindings = (into, { readsPage = true } = {}) => {
     const head = document.createElement("div");
     head.className = "kraftyChecksHead";
     into.appendChild(head);
@@ -398,6 +473,8 @@
     const summary = document.createElement("div");
     summary.className = "kraftyChecksSummary";
     head.appendChild(summary);
+
+    const unseen = readsPage ? kraftyUnseenNote(into) : "";
 
     const list = document.createElement("ul");
     list.className = "kraftyChecks";
@@ -408,6 +485,7 @@
     const copy = kraftyCopyButton(kraftyMessage("copyFindings"), () =>
       [
         location.href,
+        ...(unseen === "" ? [] : [unseen]),
         ...[...list.querySelectorAll("li")].map((item) => `- ${item.textContent}`),
       ].join("\n"),
     );
@@ -451,6 +529,15 @@
          has already resolved one, which counted messages have to do. */
       report: (level, key, substitutions) =>
         reportText(level, kraftyMessage(key, substitutions)),
+      /* For a finding that something is not on the page. With part of the
+         page unread, that is only known of the part that was. */
+      reportAbsent: (level, key) =>
+        reportText(
+          level,
+          unseen === ""
+            ? kraftyMessage(key)
+            : kraftyMessage("shadowAside", [kraftyMessage(key)])
+        ),
     };
   };
 

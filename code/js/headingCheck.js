@@ -161,14 +161,14 @@
 
     /* --- what a machine can decide --- */
 
-    const { report } = kraftyFindings(kraftySection(body, "sectionChecks"));
+    const { report, reportAbsent } = kraftyFindings(kraftySection(body, "sectionChecks"));
 
     const topLevel = outline.filter((entry) => entry.level === 1);
 
     if (outline.length === 0) {
-      report("note", "headingNoneFound");
+      reportAbsent("note", "headingNoneFound");
     } else if (topLevel.length === 0) {
-      report("note", "headingNoH1");
+      reportAbsent("note", "headingNoH1");
     } else if (topLevel.length > 1) {
       /* Allowed by the spec, since the outline algorithm that was meant to
          make sense of it was removed before anything implemented it. In

@@ -111,6 +111,13 @@ async function collectReview(panels, limit = 5000) {
 
   const lines = [location.href, document.title, ""];
 
+  /* Once, above them all, rather than under each checker it is true of. */
+  const unseen = kraftyUnseenText();
+
+  if (unseen !== "") {
+    lines.push(unseen, "");
+  }
+
   for (const { id, title } of panels) {
     const panel = document.getElementById(id);
     const unfinished = globalThis.kraftyPending?.[id] !== undefined;

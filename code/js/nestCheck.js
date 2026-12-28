@@ -348,6 +348,8 @@
         : kraftyCount("nestPanelCount", total);
     head.appendChild(summary);
 
+    const unseen = kraftyUnseenNote(body);
+
     /* Same reasoning as the head checker's: the breakdown is what goes into a
        ticket, and copying it a line at a time is not what anyone wants. The
        page address leads, because a list of counts means nothing without it. */
@@ -356,6 +358,7 @@
         [
           location.href,
           summary.textContent,
+          ...(unseen === "" ? [] : [unseen]),
           ...[...totals]
             .sort((a, b) => b[1].count - a[1].count)
             .map(([key, entry]) => `- ${key} × ${entry.count}`),

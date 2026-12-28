@@ -197,6 +197,30 @@
     "message": "All values",
     "description": "Heading of the section listing every tag."
   },
+  "shadowUnseen": {
+    "message": "Not checked: the inside of $count$ components (shadow DOM).",
+    "description": "Under a panel's summary, and once in the copied review. Counts components whose shadow DOM the checkers do not read.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "shadowUnseenOne": {
+    "message": "Not checked: the inside of 1 component (shadow DOM).",
+    "description": "Used when exactly one component has shadow DOM."
+  },
+  "shadowAside": {
+    "message": "Shadow DOM aside: $finding$",
+    "description": "Wraps a finding that something is missing, on a page with shadow DOM that was not read.",
+    "placeholders": {
+      "finding": {
+        "content": "$1",
+        "example": "No headings on this page"
+      }
+    }
+  },
   "checksClean": {
     "message": "Nothing wrong in what can be checked automatically.",
     "description": "Deliberately narrow: presence and shape were checked, not whether the content is correct."

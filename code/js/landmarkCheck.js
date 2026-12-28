@@ -241,10 +241,10 @@
 
     /* --- what a machine can decide --- */
 
-    const { report } = kraftyFindings(kraftySection(body, "sectionChecks"));
+    const { report, reportAbsent } = kraftyFindings(kraftySection(body, "sectionChecks"));
 
     if (landmarks.length === 0) {
-      report("note", "landmarkNoneFound");
+      reportAbsent("note", "landmarkNoneFound");
     }
 
     const mains = landmarks.filter((entry) => entry.role === "main");
@@ -253,7 +253,7 @@
        note. More than one is a hard rule broken - only one main is allowed to
        be exposed - so a genuine contradiction, and an alert. */
     if (landmarks.length > 0 && mains.length === 0) {
-      report("note", "landmarkNoMain");
+      reportAbsent("note", "landmarkNoMain");
     } else if (mains.length > 1) {
       report("alert", "landmarkMultipleMain", [String(mains.length)]);
     }

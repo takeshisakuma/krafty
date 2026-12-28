@@ -50,7 +50,11 @@ declare var kraftyPanelRoot: (
 /* The findings block inside a panel: summary, copy-all button, and the list
    every reported finding is appended to. Shared so a second checker that
    reports findings does not grow a second copy of the wording. */
-declare var kraftyFindings: (into: HTMLElement) => {
+declare var kraftyFindings: (
+  into: HTMLElement,
+  /** False for a checker that does not read the body. */
+  options?: { readsPage?: boolean }
+) => {
   report: (
     level: "alert" | "note",
     key: string,
@@ -58,7 +62,16 @@ declare var kraftyFindings: (into: HTMLElement) => {
   ) => void;
   /** For a caller holding text it has already resolved, such as a count. */
   reportText: (level: "alert" | "note", text: string) => void;
+  /** For something missing, worded to leave out any shadow DOM not read. */
+  reportAbsent: (level: "alert" | "note", key: string) => void;
 };
+
+/* What the checkers did not read because it sits in shadow DOM, as a line of
+   text, or "" when there is none. */
+declare var kraftyUnseenText: () => string;
+
+/* The same line put in a panel, and returned. */
+declare var kraftyUnseenNote: (into: HTMLElement) => string;
 
 /* The "scanned at" line a reporting panel ends on. Defaults to a div and
    the time of day; the token panel passes a paragraph and the date too. */

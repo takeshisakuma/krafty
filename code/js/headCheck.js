@@ -209,7 +209,9 @@
     /** @param {string} key */
     const section = (key) => kraftySection(body, key);
 
-    const { report } = kraftyFindings(section("sectionChecks"));
+    const { report } = kraftyFindings(section("sectionChecks"), {
+      readsPage: false,
+    });
 
     /** @param {string} selector @param {string} label */
     const reportDuplicates = (selector, label) => {

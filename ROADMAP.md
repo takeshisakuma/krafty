@@ -1540,6 +1540,12 @@ time.
   scanned for that reason. A `MutationObserver` would follow the page
   properly but needs teardown and a guard against reacting to the classes
   and titles the checker writes itself.
+- The reporting checkers do not look inside shadow DOM. Each panel counts
+  the components it left out, open and closed, and a finding that something
+  is missing says it leaves them aside. A panel that read "nothing wrong"
+  over a page built of components was claiming what it had not looked at.
+  Walking the roots is the larger job: ids, headings and labels each cross
+  or stop at the boundary by their own rule.
 - The checkers write classes onto the page's own `<body>`, so a page that
   rewrites `class` on `<body>` can clear them.
 - The alt checker places its labels by measuring where the images are, and
