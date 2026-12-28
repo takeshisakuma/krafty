@@ -275,6 +275,7 @@ test("leftovers checker", async (t) => {
       `<picture><img src="http://example.com/inside.png"></picture>`,
       `<iframe src="http://example.com/frame"></iframe>`,
       `<link rel="preload" as="font" href="http://example.com/font.woff2">`,
+      `<link rel="shortcut icon" href="http://example.com/favicon.ico">`,
     ];
 
     /** @param {string} html */
@@ -302,7 +303,7 @@ test("leftovers checker", async (t) => {
 
     const second = await read(blocked.join(""));
     assert.strictEqual(second.length, 1, JSON.stringify(second));
-    assert.match(second[0].text, /\b5\b.*blocks/);
+    assert.match(second[0].text, /\b6\b.*blocks/);
     assert.strictEqual(second[0].alert, true);
   });
 

@@ -247,7 +247,7 @@
   /** Whether the browser asks for an http address over https instead of
      blocking it. Read off Chrome 159 one element at a time: plain images,
      video and audio are. An image picked from a srcset or a picture is not,
-     and neither is anything that can run or style the page.
+     nor is a favicon, nor anything that can run or style the page.
      @param {Element} element */
   const isUpgraded = (element) => {
     switch (element.localName) {
@@ -261,17 +261,14 @@
       case "image":
       case "feImage":
         return true;
-      case "link": {
-        const rels = (element.getAttribute("rel") ?? "")
-          .toLowerCase()
-          .split(/\s+/);
-
+      case "link":
         return (
-          rels.includes("icon") ||
-          (rels.includes("preload") &&
-            element.getAttribute("as")?.toLowerCase() === "image")
+          (element.getAttribute("rel") ?? "")
+            .toLowerCase()
+            .split(/\s+/)
+            .includes("preload") &&
+          element.getAttribute("as")?.toLowerCase() === "image"
         );
-      }
       default:
         return false;
     }
