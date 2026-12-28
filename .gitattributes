@@ -3,3 +3,7 @@
 # character of CSS has changed, which invites a meaningless diff into a
 # commit and hides a real one.
 code/content.css text eol=lf
+
+# Generated the same way, and compared byte for byte by `npm test`: a fresh
+# checkout with CRLF reads as out of date.
+code/js/panelCss.js text eol=lf
