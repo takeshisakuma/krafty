@@ -805,6 +805,20 @@
     "message": "https ページから http へ送信するフォームが 1 個あります。入力内容は暗号化されずに送られ、送信前にブラウザが警告します",
     "description": "Used when exactly one form sends over http."
   },
+  "leftoversUpgraded": {
+    "message": "https ページ上に、アドレスが http の画像・動画・音声が $count$ 個あります。ブラウザは https に置き換えて読み込むため、サーバーが https に対応していないと表示・再生されません",
+    "description": "A plain image, video or audio with an http address on an https page. Chrome requests it over https and does not fall back to http.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "leftoversUpgradedOne": {
+    "message": "https ページ上に、アドレスが http の画像・動画・音声が 1 個あります。ブラウザは https に置き換えて読み込むため、サーバーが https に対応していないと表示・再生されません",
+    "description": "Used when exactly one image, video or audio is addressed over http."
+  },
   "leftoversPlaceholder": {
     "message": "プレースホルダ画像サービスのままの画像が $count$ 個あります",
     "description": "placehold.co, dummyimage.com and the like: an image nobody swapped for the real one. A closed list.",
@@ -842,6 +856,14 @@
   "leftoversFormListLabel": {
     "message": "送信先",
     "description": "Label above the list of addresses forms send to over http."
+  },
+  "leftoversSectionUpgraded": {
+    "message": "アドレスが http の画像・動画・音声",
+    "description": "Heading of the section listing images, video and audio addressed over http."
+  },
+  "leftoversUpgradedListLabel": {
+    "message": "https に置き換えて読み込まれます",
+    "description": "Label above the list of images, video and audio the browser asks for over https instead."
   },
   "leftoversSectionPlaceholder": {
     "message": "プレースホルダ画像",

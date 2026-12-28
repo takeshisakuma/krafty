@@ -20,7 +20,9 @@
    there, and flagging them would be noise on the developer's own screen.
 
    Mixed content - an http resource on an https page. The browser blocks it,
-   so the page is already broken; there is nothing to weigh. Only what the
+   so the page is already broken; there is nothing to weigh. Plain images,
+   video and audio are asked for over https instead, and whether they arrive
+   depends on the server, so those are a note. Only what the
    page loads: a link to an http address is not one. Covered by the
    https harness in test/support.js.
 
@@ -242,6 +244,39 @@
           .some((rel) => FETCHED_RELS.has(rel))
       : ["image", "use", "feImage"].includes(element.localName);
 
+  /** Whether the browser asks for an http address over https instead of
+     blocking it. Read off Chrome 159 one element at a time: plain images,
+     video and audio are. An image picked from a srcset or a picture is not,
+     and neither is anything that can run or style the page.
+     @param {Element} element */
+  const isUpgraded = (element) => {
+    switch (element.localName) {
+      case "img":
+        return !element.hasAttribute("srcset") && !element.closest("picture");
+      case "source":
+        return element.closest("audio, video") !== null;
+      case "input":
+      case "audio":
+      case "video":
+      case "image":
+      case "feImage":
+        return true;
+      case "link": {
+        const rels = (element.getAttribute("rel") ?? "")
+          .toLowerCase()
+          .split(/\s+/);
+
+        return (
+          rels.includes("icon") ||
+          (rels.includes("preload") &&
+            element.getAttribute("as")?.toLowerCase() === "image")
+        );
+      }
+      default:
+        return false;
+    }
+  };
+
   /** Every address an element carries. src, href and action are one each;
      srcset is a comma-separated list, each entry a URL and an optional
      descriptor.
@@ -286,6 +321,8 @@
     /** @type {{ element: Element, url: string }[]} */
     const mixed = [];
     /** @type {{ element: Element, url: string }[]} */
+    const upgraded = [];
+    /** @type {{ element: Element, url: string }[]} */
     const forms = [];
     /** @type {{ element: Element, url: string }[]} */
     const placeholder = [];
@@ -322,7 +359,13 @@
       } else if (found.kind === "mixed") {
         /* A form is not blocked. The browser stops on a warning page and
            lets the visitor send it, unencrypted. */
-        (element.localName === "form" ? forms : mixed).push(row);
+        if (element.localName === "form") {
+          forms.push(row);
+        } else if (isUpgraded(element)) {
+          upgraded.push(row);
+        } else {
+          mixed.push(row);
+        }
       } else if (found.kind === "placeholder") {
         placeholder.push(row);
       } else {
@@ -445,6 +488,10 @@
       reportText("alert", kraftyCount("leftoversForm", forms.length));
     }
 
+    if (upgraded.length > 0) {
+      reportText("note", kraftyCount("leftoversUpgraded", upgraded.length));
+    }
+
     if (placeholder.length > 0) {
       reportText("note", kraftyCount("leftoversPlaceholder", placeholder.length));
     }
@@ -512,6 +559,14 @@
 
     if (forms.length > 0) {
       listOf("leftoversSectionForm", "leftoversFormListLabel", forms);
+    }
+
+    if (upgraded.length > 0) {
+      listOf(
+        "leftoversSectionUpgraded",
+        "leftoversUpgradedListLabel",
+        upgraded
+      );
     }
 
     if (placeholder.length > 0) {

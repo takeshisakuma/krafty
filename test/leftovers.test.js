@@ -92,8 +92,8 @@ test("leftovers checker", async (t) => {
        The self-signed fixture is accepted under ignoreHTTPSErrors. */
     const result = await withPage(
       {
-        html: `<img src="http://cdn.example.com/hero.png">
-               <script src="https://cdn.example.com/app.js"></script>`,
+        html: `<img src="https://cdn.example.com/hero.png">
+               <script src="http://cdn.example.com/app.js"></script>`,
         checkers: ["leftoversCheck"],
         serve: "/",
         https: true,
@@ -122,8 +122,8 @@ test("leftovers checker", async (t) => {
       1
     );
     assert.ok(
-      result.rows.some((row) => /cdn\.example\.com\/hero\.png/.test(row)),
-      "the http image is listed"
+      result.rows.some((row) => /cdn\.example\.com\/app\.js/.test(row)),
+      "the http script is listed"
     );
   });
 
@@ -256,6 +256,54 @@ test("leftovers checker", async (t) => {
       <svg><image href="http://example.com/6.png"/></svg>`);
 
     assert.strictEqual(loaded.length, 6, loaded.join("\n"));
+  });
+
+  await t.test("tells what is asked for over https from what is blocked", async () => {
+    /* Read off Chrome 159, element by element. An image picked from a
+       srcset or a picture is blocked; a plain one is not. */
+    const upgraded = [
+      `<img src="http://example.com/img.png">`,
+      `<input type="image" alt="" src="http://example.com/input.png">`,
+      `<svg><image href="http://example.com/svg.png"/></svg>`,
+      `<video src="http://example.com/video.mp4"></video>`,
+      `<audio><source src="http://example.com/source.mp3"></audio>`,
+      `<link rel="preload" as="image" href="http://example.com/preload.png">`,
+    ];
+    const blocked = [
+      `<img srcset="http://example.com/set.png 1x">`,
+      `<picture><source srcset="http://example.com/pick.png"><img alt=""></picture>`,
+      `<picture><img src="http://example.com/inside.png"></picture>`,
+      `<iframe src="http://example.com/frame"></iframe>`,
+      `<link rel="preload" as="font" href="http://example.com/font.woff2">`,
+    ];
+
+    /** @param {string} html */
+    const read = (html) =>
+      withPage(
+        { html, checkers: ["leftoversCheck"], serve: "/", https: true },
+        (page) =>
+          page.evaluate(() =>
+            [
+              ...(kraftyPanelRoot(
+                document.getElementById("js-kraftyLeftoversInformation")
+              )?.querySelectorAll(".kraftyCheck") ?? []),
+            ].map((item) => ({
+              text: item.textContent ?? "",
+              alert: item.classList.contains("kraftyCheck-alert"),
+            }))
+          )
+      );
+
+    const first = await read(upgraded.join(""));
+    assert.strictEqual(first.length, 1, JSON.stringify(first));
+    assert.match(first[0].text, /\b6\b.*over https instead/);
+    assert.doesNotMatch(first[0].text, /block/);
+    assert.strictEqual(first[0].alert, false);
+
+    const second = await read(blocked.join(""));
+    assert.strictEqual(second.length, 1, JSON.stringify(second));
+    assert.match(second[0].text, /\b5\b.*blocks/);
+    assert.strictEqual(second[0].alert, true);
   });
 
   await t.test("does not say a form sent over http is blocked", async () => {

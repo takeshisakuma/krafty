@@ -82,7 +82,7 @@ High-density displays are allowed for, so an image correctly built at twice the 
 
 ### Leftovers Checker
 
-Finds development leftovers a page shipped with. A `src`, `href`, `srcset` or `action` pointing at a local or private address — `localhost`, a `192.168` or `10.x` host, a `.local` name — that no visitor can reach: the production page still loading its hero image from the machine it was built on. Resources loaded over `http` on an `https` page, which the browser blocks outright. Forms on an `https` page that send over `http`: what is entered travels unencrypted, and the browser stops the visitor with a warning first. And images still coming from a placeholder service like placehold.co or dummyimage.com, that nobody swapped for the real picture.
+Finds development leftovers a page shipped with. A `src`, `href`, `srcset` or `action` pointing at a local or private address — `localhost`, a `192.168` or `10.x` host, a `.local` name — that no visitor can reach: the production page still loading its hero image from the machine it was built on. Scripts, stylesheets, frames and the like loaded over `http` on an `https` page, which the browser blocks outright. Images, video and audio with an `http` address there, which the browser asks for over `https` instead, so they are missing if the server does not answer there. Forms on an `https` page that send over `http`: what is entered travels unencrypted, and the browser stops the visitor with a warning first. And images still coming from a placeholder service like placehold.co or dummyimage.com, that nobody swapped for the real picture.
 
 Three more are listed rather than asserted, because each can be innocent: a resource whose host reads like a staging environment — `dev.`, `staging.`, `test.` — which may be a link to the test site left in the page or may just be a product's name; a developer marker left in an HTML comment — TODO, FIXME, 仮 — which may or may not still matter; and dummy text left in the visible copy — Lorem ipsum, a repeated あああ, テストです — where a word like "テスト" is real content as often as it is filler, so only you can tell which this one is.
 
@@ -216,7 +216,7 @@ head の全項目はその下に一覧で並びます。値ごとにコピーボ
 
 ### 残骸チェッカー
 
-ページが公開時に残してしまった開発時の痕跡を見つけます。`src`・`href`・`srcset`・`action` が、訪問者の誰も到達できないローカル・プライベートアドレス——`localhost`、`192.168` や `10.x` のホスト、`.local` の名前——を指しているもの。たとえば、本番ページがヒーロー画像を制作環境のマシンから読み込んだままになっている場合です。https ページ上で `http` で読み込まれ、ブラウザにブロックされるリソース。https ページから `http` へ送信するフォーム——入力内容は暗号化されず、送信の前にブラウザが警告を出します。そして、placehold.co や dummyimage.com のようなプレースホルダサービスのままで、本物に差し替えられていない画像です。
+ページが公開時に残してしまった開発時の痕跡を見つけます。`src`・`href`・`srcset`・`action` が、訪問者の誰も到達できないローカル・プライベートアドレス——`localhost`、`192.168` や `10.x` のホスト、`.local` の名前——を指しているもの。たとえば、本番ページがヒーロー画像を制作環境のマシンから読み込んだままになっている場合です。https ページ上で `http` で読み込まれ、ブラウザにブロックされるスクリプトやスタイルシート、iframe など。同じく `http` のアドレスが付いた画像・動画・音声——ブラウザが `https` に置き換えて読み込むため、サーバーが対応していなければ表示・再生されません。https ページから `http` へ送信するフォーム——入力内容は暗号化されず、送信の前にブラウザが警告を出します。そして、placehold.co や dummyimage.com のようなプレースホルダサービスのままで、本物に差し替えられていない画像です。
 
 さらに3つは、断定せず一覧で示します。どれも問題ないこともあるからです。ホスト名の先頭がステージング環境らしく読めるリソース——`dev.`、`staging.`、`test.`——は、テスト環境へのリンクが残ったものかもしれませんし、単に製品名かもしれません。HTML コメントに残った開発マーカー——TODO、FIXME、仮——も、まだ意味があるとは限りません。そして本文に残ったダミーテキスト——Lorem ipsum、あああ、テストです——は、「テスト」のような語が本物の原稿であることもフィラーであることも同じくらいあり、どちらなのかはご自身にしか判断できません。
 

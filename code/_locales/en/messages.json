@@ -805,6 +805,20 @@
     "message": "1 form on an https page sends over http: what is entered travels unencrypted, and the browser warns before sending it",
     "description": "Used when exactly one form sends over http."
   },
+  "leftoversUpgraded": {
+    "message": "$count$ images, videos or audio files have an http address on an https page: the browser asks for them over https instead, and they are missing if the server does not answer there",
+    "description": "A plain image, video or audio with an http address on an https page. Chrome requests it over https and does not fall back to http.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "leftoversUpgradedOne": {
+    "message": "1 image, video or audio file has an http address on an https page: the browser asks for it over https instead, and it is missing if the server does not answer there",
+    "description": "Used when exactly one image, video or audio is addressed over http."
+  },
   "leftoversPlaceholder": {
     "message": "$count$ images still come from a placeholder service",
     "description": "placehold.co, dummyimage.com and the like: an image nobody swapped for the real one. A closed list.",
@@ -842,6 +856,14 @@
   "leftoversFormListLabel": {
     "message": "Where they send",
     "description": "Label above the list of addresses forms send to over http."
+  },
+  "leftoversSectionUpgraded": {
+    "message": "Images and media with an http address",
+    "description": "Heading of the section listing images, video and audio addressed over http."
+  },
+  "leftoversUpgradedListLabel": {
+    "message": "Asked for over https instead",
+    "description": "Label above the list of images, video and audio the browser asks for over https instead."
   },
   "leftoversSectionPlaceholder": {
     "message": "Placeholder images",
