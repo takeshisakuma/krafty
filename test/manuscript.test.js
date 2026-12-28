@@ -759,9 +759,16 @@ test("manuscript checker", async (t) => {
       async (page) => {
         await page.focus("#focus");
         await page.keyboard.press("Shift");
-        await page.evaluate(
-          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-        );
+        /* The fade is over in 0.01ms once it starts, and on a busy machine it
+           can take more than a couple of frames to start. */
+        await page.evaluate(async () => {
+          await Promise.all(
+            document.getAnimations().map((animation) => animation.finished)
+          );
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          );
+        });
 
         return page.evaluate(() => {
           /**
