@@ -217,6 +217,25 @@ test("token checker", async (t) => {
     );
   });
 
+  /* The face was compared with the rest of its own stack, and on Windows
+     Helvetica is Arial: the same width meant "never loaded" for one of the
+     commonest stacks there is. The same went for Times New Roman where it
+     is also what serif means. */
+  await t.test("does not doubt a face whose fallback is the same face", async () => {
+    const result = await check(`
+      <p style="font-family: Arial, Helvetica, sans-serif">one</p>
+      <p style="font-family: Arial, Arial">two</p>
+      <p style="font-family: 'Times New Roman'">three</p>
+      <p style="font-family: 'Courier New', monospace">four</p>
+    `);
+
+    assert.ok(result.fonts.length >= 4, result.fonts.join(" / "));
+    assert.ok(
+      !result.findings.some((item) => /falling back/.test(item.text)),
+      JSON.stringify(result.findings)
+    );
+  });
+
   await t.test("ignores krafty panel chrome", async () => {
     const result = await check(`
       <style>p { color: rgb(1, 2, 3); font-family: serif; }</style>
