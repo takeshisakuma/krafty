@@ -13,7 +13,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { withPage, SCRIPTS } = require("./support.js");
+const { withPage, serveHeld, SCRIPTS } = require("./support.js");
 
 /* The real function out of the real file, so this cannot pass against a
    copy that has drifted from what the popup ships. */
@@ -23,7 +23,7 @@ const popup = fs
      start of a line. */
   .replace(/\r\n/g, "\n");
 
-const start = popup.indexOf("function collectReview");
+const start = popup.indexOf("async function collectReview");
 const end = popup.indexOf("\n}\n", start);
 
 const collectReview = popup.slice(start, end + 2);
@@ -379,4 +379,103 @@ test("counting alts leaves labels that are already up", async () => {
   assert.strictEqual(counted.census.missing, 1);
   assert.strictEqual(counted.census.empty, 1);
   assert.strictEqual(counted.census.present, 1);
+});
+
+/* Three checkers are not done when their script returns: the token audit
+   waits for the fonts, the image checker for each background's size, the
+   head checker for the og:image. A review read before then left them out
+   and said nothing about it, which reads as nothing found. */
+test("the review waits for what is still loading", async (t) => {
+  const LATE_PANELS = [
+    { id: "js-kraftyHeadInformation", title: "Head Check" },
+    { id: "js-kraftyTokenInformation", title: "Token Check" },
+    { id: "js-kraftyImageInformation", title: "Image Check" },
+  ];
+
+  /**
+   * @param {{ limit: number, release: boolean }} options
+   * @returns {Promise<string>}
+   */
+  const reviewWhileLoading = async ({ limit, release }) => {
+    const held = await serveHeld();
+
+    try {
+      return await withPage(
+        {
+          html: `<h1 style="font-family: Held, serif">Hello</h1>`,
+          serve: "/",
+        },
+        async (page) => {
+          await page.evaluate((url) => {
+            const meta = document.createElement("meta");
+            meta.setAttribute("property", "og:image");
+            meta.content = `${url}/og.png`;
+            document.head.appendChild(meta);
+
+            /* These two after load, or the page itself would never finish. */
+            const face = document.createElement("style");
+            face.textContent = `@font-face { font-family: Held; src: url(${url}/f.woff2); }`;
+            document.head.appendChild(face);
+
+            const hero = document.createElement("div");
+            hero.style.cssText = `width:300px;height:100px;background-image:url(${url}/bg.png)`;
+            document.body.appendChild(hero);
+            /* Layout is what asks for the font. */
+            document.body.getBoundingClientRect();
+          }, held.url);
+
+          for (const name of /** @type {const} */ ([
+            "headCheck",
+            "tokenCheck",
+            "imageCheck",
+          ])) {
+            await page.evaluate(SCRIPTS[name]);
+          }
+
+          const reading = page.evaluate(
+            ([source, panels, wait]) =>
+              new Function(
+                `${source}; return collectReview(${JSON.stringify(panels)}, ${wait});`
+              )(),
+            /** @type {[string, typeof LATE_PANELS, number]} */ ([
+              collectReview,
+              LATE_PANELS,
+              limit,
+            ])
+          );
+
+          if (release) {
+            held.release();
+          }
+
+          return await reading;
+        }
+      );
+    } finally {
+      held.close();
+    }
+  };
+
+  await t.test("carries findings that arrive late", async () => {
+    const review = await reviewWhileLoading({ limit: 20000, release: true });
+
+    assert.match(review, /og:image could not be loaded/);
+    assert.match(review, /Token Check\n  .+/);
+    assert.match(review, /1 font stack may be falling back/);
+    assert.match(review, /Image Check\n  .+/);
+    assert.doesNotMatch(review, /Not finished/);
+  });
+
+  await t.test("names a checker that did not finish in time", async () => {
+    const review = await reviewWhileLoading({ limit: 300, release: false });
+
+    for (const { title } of LATE_PANELS) {
+      assert.match(
+        review,
+        new RegExp(`${title}\\n  Not finished`),
+        `${title} was cut short and the review does not say so`
+      );
+    }
+    assert.match(review, /No description/, "what was already found stays in");
+  });
 });

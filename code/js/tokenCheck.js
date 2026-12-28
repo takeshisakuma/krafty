@@ -35,6 +35,19 @@
      neighbours is often just hover/active; three-plus is a pattern. */
   const SPRAWL_MIN = 3;
 
+  /* What Krafty draws on the page. Named one by one rather than by the
+     prefix, because the nest checker puts a krafty class on the page's own
+     elements and those still count. */
+  const OURS = [
+    ".kraftyPanel",
+    ".kraftyAltContent",
+    ".kraftyAltRescan",
+    ".kraftyPointerBox",
+    ".kraftyBrightnessScreen",
+    ".kraftySquintScreen",
+    ".kraftyDummyMask",
+  ].join(", ");
+
   const SKIP_TAGS = new Set([
     "SCRIPT",
     "STYLE",
@@ -340,6 +353,31 @@
     /** @type {Map<string, { shadow: { key: string, x: number, y: number, blur: number, spread: number, colour: { r: number, g: number, b: number } | null }, count: number, element: Element }>} */
     const shadows = new Map();
 
+    /** @param {string} value @param {Element} element */
+    const addColour = (value, element) => {
+      const parsed = parseColour(value);
+
+      if (!parsed) {
+        return;
+      }
+
+      const existing = colours.get(parsed.key);
+
+      if (existing) {
+        existing.count += 1;
+      } else {
+        colours.set(parsed.key, { colour: parsed, count: 1, element });
+      }
+    };
+
+    /* The page's own background sits on one of these two, outside the walk
+       below. Only the background: their text colour and font are what the
+       elements inside inherit or replace, and a default nobody sees would
+       be listed as a token. */
+    for (const element of [document.documentElement, document.body]) {
+      addColour(getComputedStyle(element).backgroundColor, element);
+    }
+
     let examined = 0;
 
     for (const element of document.querySelectorAll("body *")) {
@@ -351,7 +389,7 @@
         continue;
       }
 
-      if (element.closest(".kraftyPanel")) {
+      if (element.closest(OURS)) {
         continue;
       }
 
@@ -363,24 +401,8 @@
 
       const style = getComputedStyle(element);
 
-      for (const property of /** @type {const} */ ([
-        "color",
-        "backgroundColor",
-      ])) {
-        const parsed = parseColour(style[property]);
-
-        if (!parsed) {
-          continue;
-        }
-
-        const existing = colours.get(parsed.key);
-
-        if (existing) {
-          existing.count += 1;
-        } else {
-          colours.set(parsed.key, { colour: parsed, count: 1, element });
-        }
-      }
+      addColour(style.color, element);
+      addColour(style.backgroundColor, element);
 
       const stack = style.fontFamily.trim();
 
@@ -697,5 +719,12 @@
     document.body.appendChild(panel);
   };
 
-  void (document.fonts?.ready?.then(run, run) ?? run());
+  /* The fonts can take a while, and the checker may be off again by then. */
+  const runIfOn = () => {
+    if (document.body.classList.contains(BODY_CLASS)) {
+      run();
+    }
+  };
+
+  kraftyTrack(PANEL_ID, document.fonts.ready.then(runIfOn));
 })();

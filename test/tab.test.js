@@ -61,6 +61,78 @@ test("tab checker", async (t) => {
     assert.match(result.rows[0], /Email address/);
   });
 
+  /* Compared with Chrome pressing Tab, not with a list written by hand:
+     which radio in a group takes the stop is the browser's rule. */
+  const RADIOS = {
+    "a group with one checked": `
+      <input type="radio" name="g" data-n="a">
+      <input type="radio" name="g" data-n="b" checked>
+      <input type="radio" name="g" data-n="c">`,
+    "a group with none checked": `
+      <input type="radio" name="g" data-n="a">
+      <input type="radio" name="g" data-n="b">`,
+    "a group split by another control": `
+      <input type="radio" name="g" data-n="a">
+      <button data-n="b">Between</button>
+      <input type="radio" name="g" data-n="c">`,
+    "radios with no name": `
+      <input type="radio" data-n="a" checked>
+      <input type="radio" data-n="b">`,
+    "one name in two forms": `
+      <form><input type="radio" name="g" data-n="a" checked></form>
+      <form><input type="radio" name="g" data-n="b">
+            <input type="radio" name="g" data-n="c"></form>`,
+    "a checked radio that is disabled": `
+      <input type="radio" name="g" data-n="a" checked disabled>
+      <input type="radio" name="g" data-n="b">`,
+    "a checked radio that is hidden": `
+      <input type="radio" name="g" data-n="a" checked style="display:none">
+      <input type="radio" name="g" data-n="b">`,
+  };
+
+  for (const [what, html] of Object.entries(RADIOS)) {
+    await t.test(`stops where Tab does: ${what}`, async () => {
+      const { listed, walked } = await withPage(
+        {
+          html: `<button data-n="first">First</button>${html}<button data-n="last">Last</button>
+                 <script>
+                   for (const e of document.querySelectorAll("[data-n]"))
+                     e.setAttribute("aria-label", e.dataset.n);
+                 </script>`,
+          checkers: ["tabCheck"],
+        },
+        async (page) => {
+          const listed = await page.evaluate(() =>
+            [
+              ...(kraftyPanelRoot(
+                document.getElementById("js-kraftyTabInformation")
+              )?.querySelectorAll(".kraftyOutlineItem > span") ?? []),
+            ].map((item) => item.textContent ?? "")
+          );
+
+          await page.evaluate(SCRIPTS.tabCheck);
+          await page.focus('[data-n="first"]');
+
+          const walked = ["first"];
+
+          while (walked.at(-1) !== "last" && walked.length < 10) {
+            await page.keyboard.press("Tab");
+            walked.push(
+              await page.evaluate(
+                () => document.activeElement?.getAttribute("data-n") ?? "?"
+              )
+            );
+          }
+
+          return { listed, walked };
+        }
+      );
+
+      assert.strictEqual(walked.at(-1), "last");
+      assert.deepStrictEqual(listed, walked);
+    });
+  }
+
   await t.test("says when nothing is reachable", async () => {
     const result = await check(`<p>Just words.</p>`);
 

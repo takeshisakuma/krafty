@@ -417,9 +417,7 @@
       id: PANEL_ID,
       className: "kraftyImageInformation",
       title: kraftyMessage("checkerImage"),
-      onRescan: () => {
-        void run();
-      },
+      onRescan: start,
       onClose: () => {
         nextScan();
         panel.remove();
@@ -636,5 +634,8 @@
     document.body.appendChild(panel);
   };
 
-  void run();
+  /* The panel is not there until every background has been measured. */
+  const start = () => kraftyTrack(PANEL_ID, run());
+
+  start();
 })();

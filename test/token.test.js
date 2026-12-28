@@ -6,7 +6,7 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { withPage, SCRIPTS } = require("./support.js");
+const { withPage, serveHeld, SCRIPTS } = require("./support.js");
 
 /**
  * @param {string} html
@@ -228,5 +228,99 @@ test("token checker", async (t) => {
       "panel colours should not pollute the list"
     );
     assert.ok(result.bodyClass, "body class should be on while open");
+  });
+
+  await t.test("leaves out what the other checkers draw", async () => {
+    const html = `
+      <p>page</p>
+      <img alt="A picture" width="50" height="50" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+      <ul><div>nested wrong</div></ul>
+    `;
+
+    /** @param {(keyof typeof SCRIPTS)[]} checkers */
+    const tokens = (checkers) =>
+      withPage({ html, checkers }, async (page) => {
+        await page.waitForSelector("#js-kraftyTokenInformation");
+
+        return page.evaluate(() =>
+          [
+            ...(kraftyPanelRoot(
+              document.getElementById("js-kraftyTokenInformation")
+            )?.querySelectorAll(".kraftyPanelList li") ?? []),
+          ].map((item) => item.textContent ?? "")
+        );
+      });
+
+    const alone = await tokens(["tokenCheck"]);
+    const beside = await tokens([
+      "altCheck",
+      "brightnessCheck",
+      "squintCheck",
+      "tokenCheck",
+    ]);
+
+    assert.ok(alone.length > 0, "nothing was listed, so nothing was compared");
+    assert.deepStrictEqual(beside, alone);
+  });
+
+  await t.test("lists the background of the page itself", async () => {
+    const onBody = await check(
+      `<style>body { background: rgb(1, 2, 3); }</style><p>page</p>`
+    );
+    const onHtml = await check(
+      `<style>html { background: rgb(4, 5, 6); }</style><p>page</p>`
+    );
+
+    assert.ok(onBody.colours.includes("rgb(1, 2, 3)"), onBody.colours.join());
+    assert.ok(onHtml.colours.includes("rgb(4, 5, 6)"), onHtml.colours.join());
+  });
+
+  await t.test("stays off when turned off before the fonts arrive", async () => {
+    const held = await serveHeld();
+
+    try {
+      const after = await withPage(
+        {
+          html: `<p style="font-family: Held, serif">page</p>`,
+          serve: "/",
+        },
+        async (page) => {
+          /* After load, which a held font would keep from finishing. */
+          await page.evaluate((url) => {
+            const face = document.createElement("style");
+            face.textContent = `@font-face { font-family: Held; src: url(${url}/f.woff2); }`;
+            document.head.appendChild(face);
+            document.body.getBoundingClientRect();
+          }, held.url);
+
+          await page.evaluate(SCRIPTS.tokenCheck);
+          await page.evaluate(SCRIPTS.tokenCheck);
+
+          const loading = await page.evaluate(() => document.fonts.status);
+          held.release();
+
+          return page.evaluate(async (status) => {
+            await document.fonts.ready;
+            /* Past the callback the checker hung on the same promise. */
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            return {
+              status,
+              panel:
+                document.getElementById("js-kraftyTokenInformation") !== null,
+              bodyClass: document.body.classList.contains("kraftyTokenChecker"),
+            };
+          }, loading);
+        }
+      );
+
+      assert.deepStrictEqual(after, {
+        status: "loading",
+        panel: false,
+        bodyClass: false,
+      });
+    } finally {
+      held.close();
+    }
   });
 });

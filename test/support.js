@@ -132,6 +132,53 @@ function serveOnce(body, options = {}) {
 }
 
 /**
+ * A server that answers nothing until told to, then answers 404.
+ *
+ * For what a checker does while a font or a picture is still on its way. A
+ * fixed delay would make the test a race against the machine running it.
+ *
+ * @returns {Promise<{ url: string, release: () => void, close: () => void }>}
+ */
+function serveHeld() {
+  return new Promise((resolve) => {
+    /** @type {import("node:http").ServerResponse[]} */
+    const waiting = [];
+    let released = false;
+
+    /** @param {import("node:http").ServerResponse} response */
+    const refuse = (response) => {
+      response.writeHead(404);
+      response.end();
+    };
+
+    const server = http.createServer((_request, response) => {
+      if (released) {
+        refuse(response);
+      } else {
+        waiting.push(response);
+      }
+    });
+
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+
+      resolve({
+        url: `http://127.0.0.1:${port}`,
+        release: () => {
+          released = true;
+          waiting.splice(0).forEach(refuse);
+        },
+        close: () => {
+          server.closeAllConnections();
+          server.close();
+        },
+      });
+    });
+  });
+}
+
+/**
  * Close the browser, tolerating Windows' refusal to delete the throwaway
  * profile. Chrome can still hold a file in it for a moment after exit, and
  * Puppeteer's cleanup then throws EPERM or EBUSY - which failed a leftovers
@@ -307,6 +354,7 @@ async function clickShadow(page, hostSelector, innerSelector) {
 
 module.exports = {
   withPage,
+  serveHeld,
   closeBrowser,
   SCRIPTS,
   messages,

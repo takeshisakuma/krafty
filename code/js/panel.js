@@ -474,6 +474,36 @@
   };
 
   /**
+   * Record that a panel's findings are still on their way.
+   *
+   * Three checkers wait for something the page is loading: fonts, a
+   * background's size, the og:image. The review reads every panel in one
+   * pass, and without this it could not tell a panel that found nothing from
+   * one that had not looked yet.
+   *
+   * The entry goes when the work is done. Work that fails leaves its entry
+   * behind, because it did not finish either.
+   *
+   * @param {string} id
+   * @param {Promise<unknown>} work
+   */
+  globalThis.kraftyTrack = (id, work) => {
+    const pending = (globalThis.kraftyPending ??= {});
+
+    const tracked = work.then(
+      () => {
+        /* A rescan may have put newer work under the same panel. */
+        if (pending[id] === tracked) {
+          delete pending[id];
+        }
+      },
+      (error) => console.error(error)
+    );
+
+    pending[id] = tracked;
+  };
+
+  /**
    * The text an aria-labelledby value resolves to, or "" when it resolves
    * to nothing.
    *

@@ -1445,6 +1445,14 @@
     "message": "1 image with alt text",
     "description": "Review line when exactly one image has alt text."
   },
+  "popupReviewWorking": {
+    "message": "Checking…",
+    "description": "Shown while the popup waits for every checker to finish before copying."
+  },
+  "reviewUnfinished": {
+    "message": "Not finished: a font or an image was still loading. Copy the review again once it has.",
+    "description": "Line in the copied review under a checker still waiting for a font or an image."
+  },
   "popupReviewCopied": {
     "message": "Review copied.",
     "description": "Shown after the popup has put every panel's findings on the clipboard."

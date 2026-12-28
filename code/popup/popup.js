@@ -95,20 +95,40 @@ const setEnabled = (enabled) => {
  * Runs in the page. Takes the panels rather than re-deciding anything, so
  * the report says exactly what the panels say and cannot drift from them.
  *
+ * Some panels fill in, or appear at all, only once the page has loaded a
+ * font or a picture. Those are waited for, up to a limit, and one that does
+ * not make it says so: left out quietly, it reads as nothing found.
+ *
  * @param {{ id: string, title: string }[]} panels
- * @returns {string}
+ * @param {number} [limit] milliseconds
+ * @returns {Promise<string>}
  */
-function collectReview(panels) {
+async function collectReview(panels, limit = 5000) {
+  await Promise.race([
+    Promise.all(panels.map(({ id }) => globalThis.kraftyPending?.[id])),
+    new Promise((resolve) => setTimeout(resolve, limit)),
+  ]);
+
   const lines = [location.href, document.title, ""];
 
   for (const { id, title } of panels) {
     const panel = document.getElementById(id);
+    const unfinished = globalThis.kraftyPending?.[id] !== undefined;
 
-    if (!panel) {
+    if (!panel && !unfinished) {
       continue;
     }
 
     lines.push(title);
+
+    if (unfinished) {
+      lines.push(`  ${kraftyMessage("reviewUnfinished")}`);
+    }
+
+    if (!panel) {
+      lines.push("");
+      continue;
+    }
 
     /* Item 24: findings live in the panel's shadow root. */
     const root = panel.shadowRoot ?? panel;
@@ -294,7 +314,8 @@ async function init() {
      itself and says what it found, which claims exactly as much as the
      panels do. */
   button("js-reviewButton").addEventListener("click", async () => {
-    clearStatus();
+    /* Said up front, because a slow page can hold this for seconds. */
+    showStatus(chrome.i18n.getMessage("popupReviewWorking"), "done");
 
     const reporting = kraftyCheckers.filter((checker) => checker.panelId);
 

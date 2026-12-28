@@ -597,6 +597,16 @@
         cardImage.classList.add("kraftyCardImageEmpty");
       });
 
+      /* After the two that report, so the finding is in the panel by the time
+         the review stops waiting for it. */
+      kraftyTrack(
+        PANEL_ID,
+        new Promise((resolve) => {
+          image.addEventListener("load", resolve);
+          image.addEventListener("error", resolve);
+        })
+      );
+
       cardImage.appendChild(image);
     } else {
       cardImage.textContent = kraftyMessage("headCardNoImage");

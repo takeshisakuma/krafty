@@ -158,6 +158,40 @@
     return element.localName;
   };
 
+  /**
+   * One stop per group of radios, which is what Tab makes of them: the
+   * checked one, or the first when none is. The arrow keys do the rest.
+   *
+   * A checked radio Tab cannot land on does not hold the stop, so only the
+   * ones already found reachable are asked.
+   *
+   * @param {HTMLElement[]} stops in tab order
+   */
+  const oneStopPerRadioGroup = (stops) => {
+    const radios = stops.filter(
+      /** @returns {element is HTMLInputElement} */
+      (element) =>
+        element instanceof HTMLInputElement &&
+        element.type === "radio" &&
+        element.name !== ""
+    );
+
+    return stops.filter((element) => {
+      const group = radios.filter(
+        (one) =>
+          element instanceof HTMLInputElement &&
+          radios.includes(element) &&
+          one.name === element.name &&
+          one.form === element.form
+      );
+
+      return (
+        group.length === 0 ||
+        element === (group.find((one) => one.checked) ?? group[0])
+      );
+    });
+  };
+
   const run = () => {
     document.getElementById(PANEL_ID)?.remove();
     kraftyClearPointer();
@@ -190,12 +224,12 @@
 
     /* Positive tabindex first, ascending, and stable so equal values keep
        document order. Then everything else, already in tree order. */
-    const ordered = [
+    const ordered = oneStopPerRadioGroup([
       ...tabbable
         .filter((element) => element.tabIndex > 0)
         .sort((a, b) => a.tabIndex - b.tabIndex),
       ...tabbable.filter((element) => element.tabIndex === 0),
-    ];
+    ]);
 
     const { panel, body } = kraftyPanel({
       id: PANEL_ID,

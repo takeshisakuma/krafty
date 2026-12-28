@@ -67,6 +67,13 @@ declare var kraftyScannedNote: (
   options?: { tag?: "div" | "p"; time?: string }
 ) => void;
 
+/* Records work a panel's findings are waiting on, so the review can wait for
+   it too. The entry is dropped when the work finishes. */
+declare var kraftyTrack: (id: string, work: Promise<unknown>) => void;
+
+/* That unfinished work, by panel id. Absent until something is tracked. */
+declare var kraftyPending: Record<string, Promise<void>> | undefined;
+
 /* Text an aria-labelledby value resolves to, or "" when none of the ids
    name an element that has text. The rest of each checker's name rules
    stay in that checker. */

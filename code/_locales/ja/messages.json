@@ -1445,6 +1445,14 @@
     "message": "alt がある画像が 1 件",
     "description": "Review line when exactly one image has alt text."
   },
+  "popupReviewWorking": {
+    "message": "確認中です…",
+    "description": "Shown while the popup waits for every checker to finish before copying."
+  },
+  "reviewUnfinished": {
+    "message": "確認が終わっていません。フォントか画像を読み込み中でした。読み込みが済んでから、もう一度コピーしてください。",
+    "description": "Line in the copied review under a checker still waiting for a font or an image."
+  },
   "popupReviewCopied": {
     "message": "レビュー結果をコピーしました。",
     "description": "Shown after the popup has put every panel's findings on the clipboard."
