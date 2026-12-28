@@ -1,0 +1,53 @@
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (${{ matrix.shard }}/2)
+    # Where the extension is developed. The suite measures layout, which
+    # moves with the fonts a system has, and drives the Chrome installed on
+    # the machine, which this image comes with.
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+
+    env:
+      # The suite asks for channel "chrome", so the download is never used.
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      # The embedded panel stylesheet is current, the build and the types.
+      - run: npm run pretest
+
+      # The build above rewrote the committed content.css if it was stale.
+      - name: Committed CSS matches its source
+        run: git diff --exit-code -- code
+
+      - run: node --test --test-shard=${{ matrix.shard }}/2 "test/*.test.js"

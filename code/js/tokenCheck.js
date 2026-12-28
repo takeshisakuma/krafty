@@ -274,15 +274,18 @@
 
   /**
    * Whether the first named face in a stack appears to paint. Generic
-   * families always count as loaded. For a named face, compare canvas
-   * metrics against the stack's fallback alone — `document.fonts.check`
-   * can report true for faces that never arrived.
+   * families always count as loaded. A named face is measured in front of two
+   * fallbacks of very different widths: one that paints hides them both, and
+   * one that does not lets each through. `document.fonts.check` can report
+   * true for faces that never arrived.
    *
-   * @param {string} stack
+   * Not measured against the rest of its own stack, which can be the same
+   * face: Helvetica is Arial on Windows.
+   *
    * @param {string} primary
    * @returns {boolean}
    */
-  const fontFaceLoaded = (stack, primary) => {
+  const fontFaceLoaded = (primary) => {
     if (GENERIC_FONTS.has(primary.toLowerCase())) {
       return true;
     }
@@ -296,19 +299,15 @@
       }
 
       const sample = "mmmmmmmmmmlli";
-      const rest = stack
-        .split(",")
-        .slice(1)
-        .map((part) => part.trim())
-        .filter(Boolean);
-      const fallback = rest.length > 0 ? rest.join(", ") : "serif";
+      const face = `"${primary.replace(/["\\]/g, "\\$&")}"`;
 
-      context.font = `72px ${stack}`;
-      const withStack = context.measureText(sample).width;
-      context.font = `72px ${fallback}`;
-      const fallbackOnly = context.measureText(sample).width;
+      /** @param {string} fallback */
+      const widthBefore = (fallback) => {
+        context.font = `72px ${face}, ${fallback}`;
+        return context.measureText(sample).width;
+      };
 
-      return withStack !== fallbackOnly;
+      return widthBefore("monospace") === widthBefore("serif");
     } catch {
       return true;
     }
@@ -417,7 +416,7 @@
             stack,
             primary,
             count: 1,
-            loaded: fontFaceLoaded(stack, primary),
+            loaded: fontFaceLoaded(primary),
             element,
           });
         }
