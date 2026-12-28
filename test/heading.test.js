@@ -319,4 +319,14 @@ test("heading checker", async (t) => {
     assert.strictEqual(result.after.panel, false);
     assert.strictEqual(result.after.bodyClass, false);
   });
+
+  await t.test("keeps a heading that draws no box of its own", async () => {
+    const result = await check(
+      `<h1 style="display:contents">Page</h1>
+       <div hidden><h2 style="display:contents">Hidden</h2></div>`
+    );
+
+    assert.deepStrictEqual(result.findings, []);
+    assert.strictEqual(result.outline.length, 1);
+  });
 });

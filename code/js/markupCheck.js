@@ -641,7 +641,9 @@
         return false;
       }
 
-      if (element.closest('[aria-hidden="true"]')) {
+      /* A frame a consent or ad script keeps for itself is display:none, and
+         is announced to nobody. */
+      if (!kraftyExposed(element)) {
         return false;
       }
 
@@ -666,7 +668,18 @@
 
     /** @param {Element} element */
     const keyboardFocusable = (element) => {
-      if (element.matches(":disabled")) {
+      if (element.matches(":disabled") || element.closest("[inert]")) {
+        return false;
+      }
+
+      /* A closed menu is out of the tab order too, so its aria-hidden agrees
+         with it. Opacity does not take anything out. */
+      if (
+        !element.checkVisibility({
+          contentVisibilityAuto: true,
+          visibilityProperty: true,
+        })
+      ) {
         return false;
       }
 
@@ -836,6 +849,8 @@
       return parts;
     };
 
+    const VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/i;
+
     /** @type {{ element: Element, aside: string }[]} */
     const invalidStyles = [];
 
@@ -882,6 +897,12 @@
         const tested = value.replace(/\s*!important\s*$/i, "").trim();
 
         if (CSS.supports(property, tested)) {
+          continue;
+        }
+
+        /* Written for another browser on purpose: a prefix this one does not
+           know is not a typo. */
+        if (VENDOR_PREFIX.test(property) || VENDOR_PREFIX.test(tested)) {
           continue;
         }
 

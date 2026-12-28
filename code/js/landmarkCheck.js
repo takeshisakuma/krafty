@@ -161,16 +161,7 @@
      *
      * @param {Element} element
      */
-    const isExposed = (element) => {
-      if (element.closest('[aria-hidden="true"]')) {
-        return false;
-      }
-
-      return element.checkVisibility({
-        contentVisibilityAuto: true,
-        visibilityProperty: true,
-      });
-    };
+    const isExposed = (element) => kraftyExposed(element);
 
     /** @type {Element[]} */
     const elements = [];

@@ -100,6 +100,34 @@
   };
 
   /**
+   * A control put out of sight until it takes focus, as a skip link is. It
+   * is shown at another size when anybody can press it, so the size it has
+   * now is not one to report.
+   *
+   * @param {Element} element
+   * @param {DOMRect} box
+   */
+  const putAway = (element, box) => {
+    if (box.width <= 1 && box.height <= 1) {
+      return true;
+    }
+
+    const { clip, clipPath, position } = getComputedStyle(element);
+    const edges = /^rect\((.+)\)$/.exec(clip)?.[1].split(/[\s,]+/) ?? [];
+    const [top, right, bottom, left] = edges.map(parseFloat);
+
+    /* clip only applies to an element taken out of the flow. */
+    if (
+      (position === "absolute" || position === "fixed") &&
+      (right <= left || bottom <= top)
+    ) {
+      return true;
+    }
+
+    return /^inset\((?:[5-9]\d|100)%\)$/.test(clipPath);
+  };
+
+  /**
    * The words a reader sees. An id is not part of this: two controls
    * with the same words are the same row even when their ids differ.
    *
@@ -176,6 +204,10 @@
       const box = element.getBoundingClientRect();
 
       if (box.width <= 0 || box.height <= 0) {
+        continue;
+      }
+
+      if (putAway(element, box)) {
         continue;
       }
 

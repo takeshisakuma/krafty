@@ -1515,10 +1515,13 @@ the same idea named once; this is it as a habit. A pass over a spread of
 real, busy, varied sites — Japanese and not, static and single-page —
 logging each false positive and each miss per checker, is the surest
 defence of the one thing the project cannot afford to lose: being believed
-on the day a finding is right. `node scripts/fp-pass.js` opens a short
-spread (Wikipedia, brainpad, timetechnologies, a personal site) and prints
-each panel's lines; fix what is clearly wrong, leave notes that need a
-person.
+on the day a finding is right. `node scripts/fp-pass.js` opens a
+spread of fifteen (reference, company, public sector, news, shops, pictures,
+script-built) four at a time, runs every checker the popup lists, and prints
+the review the popup would copy, in about a minute; addresses given to it
+are read instead. Fix what is clearly wrong, leave notes that need a
+person. Read the status and the element count first: a site that turns
+robots away answers with a short page that looks clean.
 
 **The two paths no test covers — closed.** `test/support.js` can serve
 https from a self-signed fixture (`test/fixtures/https/`) with Puppeteer

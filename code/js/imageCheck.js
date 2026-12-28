@@ -134,6 +134,16 @@
   };
 
   /**
+   * Whether an address is an SVG. The size written on one is not a number of
+   * pixels, so a large one wastes nothing in a small box. Told by the
+   * address: one served without .svg on it is still measured.
+   *
+   * @param {string} src
+   */
+  const isDrawing = (src) =>
+    /^data:image\/svg\+xml/i.test(src) || /\.svgz?(?:[?#]|$)/i.test(src);
+
+  /**
    * Comma-separated layer lists. A comma inside parentheses, as in a
    * gradient, is not a layer boundary.
    *
@@ -280,6 +290,10 @@
         continue;
       }
 
+      if (isDrawing(image.currentSrc || image.src)) {
+        continue;
+      }
+
       const needed = shownWidth * allowance;
       const ratio = image.naturalWidth / needed;
 
@@ -331,6 +345,10 @@
     }
 
     for (const job of backgroundJobs) {
+      if (isDrawing(job.src)) {
+        continue;
+      }
+
       const natural = await naturalOf(job.src);
 
       if (token !== globalThis.kraftyImageScan) {
@@ -456,6 +474,11 @@
      * @returns {string}
      */
     const fileName = (src) => {
+      /* The end of a data URL is the end of the picture, not a name. */
+      if (/^data:/i.test(src)) {
+        return src.split(/[;,]/)[0];
+      }
+
       try {
         const { pathname } = new URL(src, document.baseURI);
         return pathname.split("/").filter(Boolean).pop() || src;
@@ -581,8 +604,9 @@
           [
             location.href,
             ...missingDimensions.map((image) => {
-              const src = image.currentSrc || image.src;
-              return `- ${src}`;
+              const src =
+                image.currentSrc || image.src || image.dataset.src;
+              return `- ${src || image.alt.trim() || "img"}`;
             }),
           ].join("\n")
       );
@@ -596,7 +620,12 @@
 
         const name = document.createElement("div");
         name.className = "kraftyImageSrc";
-        name.textContent = fileName(src);
+        /* A lazy-loading script keeps the address elsewhere until the image
+           is near, and a blank row names nothing. */
+        const address = src || image.dataset.src;
+        name.textContent = address
+          ? fileName(address)
+          : image.alt.trim() || "img";
         name.title = src;
         item.appendChild(name);
 

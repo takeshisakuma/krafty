@@ -1066,4 +1066,37 @@ test("markup checker", async (t) => {
     assert.strictEqual(after.panel, false);
     assert.strictEqual(after.bodyClass, false);
   });
+
+  await t.test("does not ask for the name of a frame nobody meets", async () => {
+    const result = await check(
+      `<iframe name="__tcfapiLocator" style="display:none"></iframe>
+       <div hidden><iframe></iframe></div>`
+    );
+    assert.deepStrictEqual(matchingFindings(result, /iframe/), []);
+
+    const shown = await check(`<iframe></iframe>`);
+    assert.strictEqual(matchingFindings(shown, /iframe/).length, 1);
+  });
+
+  await t.test("leaves alone a hidden part that Tab cannot reach either", async () => {
+    /* A closed menu, hidden from everyone, and a repeated row made inert. */
+    const result = await check(
+      `<ul hidden aria-hidden="true"><li><a href="/a">A</a></li></ul>
+       <div aria-hidden="true" style="visibility:hidden"><button type="button">B</button></div>
+       <div aria-hidden="true" inert><a href="/c">C</a></div>`
+    );
+    assert.deepStrictEqual(matchingFindings(result, /tab order/), []);
+
+    const faded = await check(
+      `<div aria-hidden="true" style="opacity:0"><a href="/a">A</a></div>`
+    );
+    assert.strictEqual(matchingFindings(faded, /tab order/).length, 1);
+  });
+
+  await t.test("does not call another browser's prefix a typo", async () => {
+    const result = await check(
+      `<p style="-webkit-touch-callout:none;display:-ms-flexbox">x</p>`
+    );
+    assert.deepStrictEqual(result.findings, []);
+  });
 });

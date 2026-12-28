@@ -236,6 +236,23 @@ test("token checker", async (t) => {
     );
   });
 
+  await t.test("does not doubt a loaded face that has no Latin letters", async () => {
+    /* A face for one character, or an icon font. The letters that measure a
+       face are not in it, so they always came out in the fallback. */
+    const result = await check(`
+      <style>
+        @font-face { font-family: "Only Ellipsis"; src: local("Arial"); unicode-range: U+2026; }
+      </style>
+      <p style="font-family: 'Only Ellipsis', sans-serif">wait…</p>
+    `);
+
+    assert.ok(result.fonts.some((font) => /Only Ellipsis/.test(font)));
+    assert.ok(
+      !result.findings.some((item) => /falling back/.test(item.text)),
+      JSON.stringify(result.findings)
+    );
+  });
+
   await t.test("ignores krafty panel chrome", async () => {
     const result = await check(`
       <style>p { color: rgb(1, 2, 3); font-family: serif; }</style>

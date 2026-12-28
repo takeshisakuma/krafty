@@ -591,6 +591,37 @@
   };
 
   /**
+   * Whether an element reaches anybody: not display:none, not
+   * visibility:hidden, not behind aria-hidden.
+   *
+   * display: contents draws no box, and checkVisibility answers false for
+   * an element with none, though what is in it is all on the page. The
+   * question then goes to the nearest ancestor that has a box.
+   *
+   * @param {Element} element
+   * @returns {boolean}
+   */
+  globalThis.kraftyExposed = (element) => {
+    if (element.closest('[aria-hidden="true"]')) {
+      return false;
+    }
+
+    let box = element;
+
+    while (
+      box.parentElement &&
+      getComputedStyle(box).display === "contents"
+    ) {
+      box = box.parentElement;
+    }
+
+    return (
+      box.checkVisibility({ contentVisibilityAuto: true }) &&
+      getComputedStyle(element).visibility === "visible"
+    );
+  };
+
+  /**
    * The text an element puts on the page, collapsed.
    *
    * textContent also returns what style, script and noscript hold, which

@@ -204,10 +204,11 @@
       return null;
     }
 
-    /* meta and link carrying microdata are valid in the body. */
+    /* meta and link carrying microdata, or RDFa's property, are valid in
+       the body. */
     if (
       (child === "meta" || child === "link") &&
-      element.hasAttribute("itemprop")
+      (element.hasAttribute("itemprop") || element.hasAttribute("property"))
     ) {
       return null;
     }

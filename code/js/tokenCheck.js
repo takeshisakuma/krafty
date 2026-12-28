@@ -282,12 +282,25 @@
    * Not measured against the rest of its own stack, which can be the same
    * face: Helvetica is Arial on Windows.
    *
+   * A face the page brought and the browser has loaded is not measured at
+   * all. An icon font has none of the letters in the sample, so it would
+   * always come out in the fallback.
+   *
    * @param {string} primary
    * @returns {boolean}
    */
   const fontFaceLoaded = (primary) => {
     if (GENERIC_FONTS.has(primary.toLowerCase())) {
       return true;
+    }
+
+    for (const face of document.fonts) {
+      if (
+        face.status === "loaded" &&
+        primaryFont(face.family).toLowerCase() === primary.toLowerCase()
+      ) {
+        return true;
+      }
     }
 
     try {

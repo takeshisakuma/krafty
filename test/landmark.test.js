@@ -284,4 +284,17 @@ test("landmark checker", async (t) => {
     assert.strictEqual(result.after.panel, false);
     assert.strictEqual(result.after.bodyClass, false);
   });
+
+  await t.test("finds a main that draws no box of its own", async () => {
+    /* display: contents, as MDN lays its pages out. The element has no box
+       and its content is all there. */
+    const shown = await check(`<main style="display:contents"><p>x</p></main>`);
+    assert.deepStrictEqual(shown.findings, []);
+
+    const hidden = await check(
+      `<nav aria-label="A">x</nav>
+       <div style="display:none"><main style="display:contents"><p>x</p></main></div>`
+    );
+    assert.match(hidden.findings.map((one) => one.text).join(" "), /main/i);
+  });
 });

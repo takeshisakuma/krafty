@@ -141,4 +141,16 @@ test("target checker", async (t) => {
     assert.strictEqual(after.panel, false);
     assert.strictEqual(after.bodyClass, false);
   });
+
+  await t.test("does not measure a skip link while it is put away", async () => {
+    const result = await check(`
+      <a href="#a" style="position:absolute;width:1px;height:1px;overflow:hidden">Skip one</a>
+      <a href="#b" style="position:absolute;clip:rect(1px,1px,1px,1px);padding:2px 8px;width:0;height:0;overflow:hidden">Skip two</a>
+      <a href="#c" style="position:absolute;clip-path:inset(50%);width:4px;height:4px;overflow:hidden">Skip three</a>
+      <a href="/x" style="display:inline-block;width:16px;height:16px;overflow:hidden">Small</a>
+    `);
+
+    assert.strictEqual(result.rows.length, 1, result.rows.join(" | "));
+    assert.match(result.rows[0], /Small/);
+  });
 });

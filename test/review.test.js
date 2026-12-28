@@ -13,7 +13,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { withPage, serveHeld, SCRIPTS } = require("./support.js");
+const { withPage, serveHeld, SCRIPTS, pngSource } = require("./support.js");
 
 /* The real function out of the real file, so this cannot pass against a
    copy that has drifted from what the popup ships. */
@@ -40,18 +40,6 @@ const IMAGE_PANEL = {
   id: "js-kraftyImageInformation",
   title: "Image Check",
 };
-
-/**
- * An SVG data URL carries its own intrinsic size, so naturalWidth is known
- * without shipping fixture files around.
- *
- * @param {number} width
- * @param {number} height
- */
-const imageSource = (width, height) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#ccc"/></svg>`
-  )}`;
 
 test("the review the popup copies", async (t) => {
   /** @type {string} */
@@ -142,7 +130,7 @@ test("the review includes image detail rows", async () => {
      then dropped the filenames. */
   const review = await withPage(
     {
-      html: `<img src="${imageSource(800, 600)}" width="100" height="75" alt="">`,
+      html: `<img src="${pngSource(800, 600)}" width="100" height="75" alt="">`,
       checkers: [],
       width: 1280,
       height: 900,
@@ -240,10 +228,10 @@ test("the review includes alt counts and does not label the page", async () => {
      for them must not draw the labels. */
   const review = await withPage(
     {
-      html: `<img src="${imageSource(40, 40)}" alt="cat" width="40" height="40">
-             <img src="${imageSource(40, 40)}" alt="" width="40" height="40">
-             <img src="${imageSource(40, 40)}" width="40" height="40">
-             <img src="${imageSource(40, 40)}" width="40" height="40" style="display:none">`,
+      html: `<img src="${pngSource(40, 40)}" alt="cat" width="40" height="40">
+             <img src="${pngSource(40, 40)}" alt="" width="40" height="40">
+             <img src="${pngSource(40, 40)}" width="40" height="40">
+             <img src="${pngSource(40, 40)}" width="40" height="40" style="display:none">`,
       checkers: [],
       width: 1280,
       height: 900,
@@ -312,10 +300,10 @@ test("a page with no images adds no alt heading", async () => {
 test("counting alts leaves labels that are already up", async () => {
   const counted = await withPage(
     {
-      html: `<img src="${imageSource(40, 40)}" alt="cat" width="40" height="40">
-             <img src="${imageSource(40, 40)}" alt="" width="40" height="40">
-             <img src="${imageSource(40, 40)}" width="40" height="40">
-             <img src="${imageSource(40, 40)}" width="40" height="40" style="display:none">`,
+      html: `<img src="${pngSource(40, 40)}" alt="cat" width="40" height="40">
+             <img src="${pngSource(40, 40)}" alt="" width="40" height="40">
+             <img src="${pngSource(40, 40)}" width="40" height="40">
+             <img src="${pngSource(40, 40)}" width="40" height="40" style="display:none">`,
       checkers: ["altCheck"],
       width: 1280,
       height: 900,

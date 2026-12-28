@@ -366,4 +366,14 @@ test("leftovers checker", async (t) => {
     assert.strictEqual(after.panel, false);
     assert.strictEqual(after.bodyClass, false);
   });
+
+  await t.test("does not take an ordinary word for a marker", async () => {
+    const result = await check(
+      `<!-- 273 66 Template:仮リンク --><!-- 仮想スクロール --><!-- 平仮名 --><p>Text</p>`
+    );
+    assert.deepStrictEqual(result.findings, []);
+
+    const marked = await check(`<!-- 仮テキスト --><!-- 仮設定 --><p>Text</p>`);
+    assert.strictEqual(marked.rows.length, 2);
+  });
 });

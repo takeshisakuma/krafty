@@ -10,16 +10,21 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { withPage, SCRIPTS, hoverShadow, clickShadow } = require("./support.js");
+const {
+  withPage,
+  SCRIPTS,
+  hoverShadow,
+  clickShadow,
+  pngSource: source,
+} = require("./support.js");
 
 /**
- * An SVG data URL carries its own intrinsic size, so naturalWidth is known
- * without shipping fixture files around.
+ * A drawing with a size written on it, which is not a number of pixels.
  *
  * @param {number} width
  * @param {number} height
  */
-const source = (width, height) =>
+const drawing = (width, height) =>
   `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#ccc"/></svg>`
   )}`;
@@ -348,5 +353,28 @@ test("image checker", async (t) => {
 
     assert.strictEqual(after.panel, false);
     assert.strictEqual(after.bodyClass, false);
+  });
+
+  await t.test("does not call a drawing too large for its box", async () => {
+    /* An SVG has no pixels to waste: the size written on it costs nothing. */
+    const result = await check(
+      `<img src="${drawing(3000, 2000)}" width="300" height="200" style="width:300px;height:200px">
+       <div style="width:23px;height:13px;background-image:url('${drawing(270, 150)}')"></div>`
+    );
+
+    assert.deepStrictEqual(result.findings, []);
+  });
+
+  await t.test("names an image that has no address yet", async () => {
+    const result = await check(
+      `<img data-src="/img/later.jpg" alt="Later" style="display:block;width:80px">
+       <img alt="No address" style="display:block;width:80px">
+       <img src="${source(40, 40)}" style="display:block;width:80px">`
+    );
+
+    assert.strictEqual(result.rows.length, 3, result.rows.join(" | "));
+    assert.match(result.rows[0], /later\.jpg/);
+    assert.match(result.rows[1], /No address/);
+    assert.match(result.rows[2], /data:image\/png/);
   });
 });

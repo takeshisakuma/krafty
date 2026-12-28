@@ -8,6 +8,7 @@
    in the developer's own Chrome cannot skew a result. */
 
 const fs = require("node:fs");
+const zlib = require("node:zlib");
 const http = require("node:http");
 const https = require("node:https");
 const path = require("node:path");
@@ -352,7 +353,45 @@ async function clickShadow(page, hostSelector, innerSelector) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+/**
+ * A PNG of a given size, as a data URL. One bit per pixel and all of it
+ * zero, so even a large one is about a kilobyte.
+ *
+ * @param {number} width
+ * @param {number} height
+ */
+function pngSource(width, height) {
+  /**
+   * @param {string} type
+   * @param {Buffer} data
+   */
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(zlib.crc32(body), body.length + 4);
+    return out;
+  };
+
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 1;
+
+  const rows = Buffer.alloc((1 + Math.ceil(width / 8)) * height);
+  const file = Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"),
+    chunk("IHDR", header),
+    chunk("IDAT", zlib.deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+
+  return `data:image/png;base64,${file.toString("base64")}`;
+}
+
 module.exports = {
+  pngSource,
   withPage,
   serveHeld,
   closeBrowser,

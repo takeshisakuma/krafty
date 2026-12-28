@@ -166,8 +166,10 @@
      whole and case-insensitively; the Japanese ones have no word boundary to
      lean on, so they are matched as they are. Kept to item 12's own list
      rather than grown, because every addition is another word that might mean
-     something innocent in a comment nobody meant as a marker. */
-  const MARKER = /\b(?:TODO|FIXME|XXX)\b|仮|後で|後日差し替え/i;
+     something innocent in a comment nobody meant as a marker. 仮 also begins
+     ordinary words, and names a template MediaWiki writes into its report. */
+  const MARKER =
+    /\b(?:TODO|FIXME|XXX)\b|(?<!Template:)仮(?![想名説面装眠])|後で|後日差し替え/i;
 
   /* Dummy copy left where the real text should be. Two shapes are distinctive
      enough to match anywhere in a fragment: Lorem ipsum, a kana run (あああ -

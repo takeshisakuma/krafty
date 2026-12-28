@@ -89,6 +89,7 @@ declare var kraftyPending: Record<string, Promise<void>> | undefined;
 
 /* An element's text without what style, script and noscript hold. */
 declare var kraftyTextOf: (element: Element | null | undefined) => string;
+declare var kraftyExposed: (element: Element) => boolean;
 
 /* Text an aria-labelledby value resolves to, or "" when none of the ids
    name an element that has text. The rest of each checker's name rules

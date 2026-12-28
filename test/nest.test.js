@@ -43,6 +43,7 @@ const CASES = [
   ["div > custom element is valid", false, `<div><my-widget data-t>x</my-widget></div>`],
   ["span > custom element is valid", false, `<span><my-widget data-t>x</my-widget></span>`],
   ["li > meta[itemprop] is valid", false, `<ul><li><meta itemprop="position" content="1" data-t></li></ul>`],
+  ["li > meta[property] is valid", false, `<ul><li><meta property="position" content="1" data-t></li></ul>`],
   ["div > link[rel=preload] is valid", false, `<div><link rel="preload" as="image" href="/x.png" data-t></div>`],
   ["div > meta is invalid", true, `<div><meta name="x" data-t></div>`],
   ["div > style is invalid", true, `<div><style data-t></style></div>`],
