@@ -179,10 +179,24 @@ async function collectReview(panels, limit = 5000) {
     /* Nest and leftovers use .kraftyPanelList; the image checker uses
        .kraftyImageList. Both are the detail the panels show, so both belong
        in the pasted report. */
-    for (const row of root.querySelectorAll(
-      ".kraftyPanelList li, .kraftyImageList li"
+    for (const list of root.querySelectorAll(
+      ".kraftyPanelList, .kraftyImageList"
     )) {
-      lines.push(`  - ${textOf(row)}`);
+      /* Rows that read the same go on one line with a count. In the panel
+         each points at its own element; in a ticket seventy identical lines
+         only bury the others. Not done to the outlines below, which are
+         sequences. */
+      /** @type {Map<string, number>} */
+      const counts = new Map();
+
+      for (const row of list.querySelectorAll("li")) {
+        const text = textOf(row);
+        counts.set(text, (counts.get(text) ?? 0) + 1);
+      }
+
+      for (const [text, count] of counts) {
+        lines.push(`  - ${text}${count > 1 ? ` × ${count}` : ""}`);
+      }
     }
 
     /* Heading and landmark keep their map in .kraftyOutline. The indent is

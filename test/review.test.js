@@ -427,6 +427,68 @@ test("the review reads as lines, not as run-together labels", async () => {
   assert.doesNotMatch(review, /Scanned/);
 });
 
+/* Getty Images' front page has some seventy icons with no name, drawn from
+   a handful of classes, and a ticket got a line for each. */
+test("the review puts identical rows on one line", async () => {
+  const PANELS_HERE = [
+    { id: "js-kraftyMarkupInformation", title: "Markup Check" },
+    { id: "js-kraftyTabInformation", title: "Tab Check" },
+  ];
+  const icon = (/** @type {string} */ name) =>
+    `<p><svg class="${name}"><path d=""/></svg></p>`;
+
+  const { review, rows } = await withPage(
+    {
+      html: `${icon("star")}${icon("heart")}${icon("star")}${icon("star")}
+             <a href="/buy"><svg class="star"><path d=""/></svg></a>
+             <p id="dup"></p><p id="dup"></p>
+             <button>More</button><button>More</button>`,
+      checkers: ["markupCheck", "tabCheck"],
+      serve: "/",
+    },
+    async (page) =>
+      page.evaluate(
+        async ([source, panels]) => ({
+          review: await new Function(
+            `${source}; return collectReview(${JSON.stringify(panels)});`
+          )(),
+          rows: [
+            ...(kraftyPanelRoot(
+              document.getElementById("js-kraftyMarkupInformation")
+            )?.querySelectorAll(".kraftyPanelList li") ?? []),
+          ].filter((row) => /svg\.star$/.test(row.textContent ?? "")).length,
+        }),
+        /** @type {[string, typeof PANELS_HERE]} */ ([
+          collectReview,
+          PANELS_HERE,
+        ])
+      )
+  );
+
+  const lines = review.split("\n");
+  const count = (/** @type {string} */ line) =>
+    lines.filter((/** @type {string} */ one) => one === line).length;
+
+  assert.strictEqual(count("  - svg.star × 3"), 1, review);
+  assert.strictEqual(count("  - svg.heart"), 1, "one of a kind has no count");
+  assert.ok(
+    lines.indexOf("  - svg.star × 3") < lines.indexOf("  - svg.heart"),
+    "a line stays where the first of them was"
+  );
+  assert.strictEqual(
+    lines.filter((/** @type {string} */ one) => /svg.*unnamed/.test(one)).length,
+    1,
+    "the same icon with a different fault is a different line"
+  );
+  assert.strictEqual(count("  - #dup × 2"), 1, "a row's own count is left as is");
+
+  /* A sequence, where each stop is a stop. */
+  assert.strictEqual(count("  - button More"), 2);
+
+  /* On the page each row points at its own element, so none is folded. */
+  assert.strictEqual(rows, 3);
+});
+
 /* Three checkers are not done when their script returns: the token audit
    waits for the fonts, the image checker for each background's size, the
    head checker for the og:image. A review read before then left them out
