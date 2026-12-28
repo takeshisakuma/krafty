@@ -253,10 +253,52 @@ test("leftovers checker", async (t) => {
       <link rel="preload" as="font" href="http://example.com/3.woff2">
       <iframe src="http://example.com/4.html"></iframe>
       <img srcset="http://example.com/5.png 2x">
-      <svg><image href="http://example.com/6.png"/></svg>
-      <form action="http://example.com/7"></form>`);
+      <svg><image href="http://example.com/6.png"/></svg>`);
 
-    assert.strictEqual(loaded.length, 7, loaded.join("\n"));
+    assert.strictEqual(loaded.length, 6, loaded.join("\n"));
+  });
+
+  await t.test("does not say a form sent over http is blocked", async () => {
+    /* The browser stops on a warning page and lets the visitor send it. */
+    const result = await withPage(
+      {
+        html: `<form action="http://example.com/send"><input name="a"></form>
+               <form action="https://example.com/safe"></form>
+               <form action="/own"></form>
+               <script src="http://example.com/app.js"></script>`,
+        checkers: ["leftoversCheck"],
+        serve: "/",
+        https: true,
+      },
+      (page) =>
+        page.evaluate(() => {
+          const root = kraftyPanelRoot(
+            document.getElementById("js-kraftyLeftoversInformation")
+          );
+          /** @param {string} selector */
+          const texts = (selector) =>
+            [...(root?.querySelectorAll(selector) ?? [])].map(
+              (item) => item.textContent ?? ""
+            );
+
+          return {
+            findings: texts(".kraftyCheck"),
+            rows: texts(".kraftyPanelList code"),
+          };
+        })
+    );
+
+    assert.strictEqual(matchingFindings(result, /1 resource.*blocks/).length, 1);
+
+    const form = matchingFindings(result, /1 form\b/);
+    assert.strictEqual(form.length, 1, result.findings.join(" | "));
+    assert.match(form[0], /warns/);
+    assert.doesNotMatch(form[0], /block/);
+
+    assert.deepStrictEqual(result.rows, [
+      "http://example.com/app.js",
+      "http://example.com/send",
+    ]);
   });
 
   await t.test("leaves a fragment or mailto alone", async () => {

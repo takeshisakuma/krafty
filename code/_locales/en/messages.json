@@ -791,6 +791,20 @@
     "message": "1 resource loads over http on an https page, so the browser blocks it",
     "description": "Used when exactly one resource is mixed content."
   },
+  "leftoversForm": {
+    "message": "$count$ forms on an https page send over http: what is entered travels unencrypted, and the browser warns before sending it",
+    "description": "A form on an https page whose action is http. Chrome shows a warning page before sending; it does not block.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "leftoversFormOne": {
+    "message": "1 form on an https page sends over http: what is entered travels unencrypted, and the browser warns before sending it",
+    "description": "Used when exactly one form sends over http."
+  },
   "leftoversPlaceholder": {
     "message": "$count$ images still come from a placeholder service",
     "description": "placehold.co, dummyimage.com and the like: an image nobody swapped for the real one. A closed list.",
@@ -820,6 +834,14 @@
   "leftoversMixedListLabel": {
     "message": "Blocked on an https page",
     "description": "Label above the list of mixed-content resources."
+  },
+  "leftoversSectionForm": {
+    "message": "Forms sent over http",
+    "description": "Heading of the section listing forms that send over http."
+  },
+  "leftoversFormListLabel": {
+    "message": "Where they send",
+    "description": "Label above the list of addresses forms send to over http."
   },
   "leftoversSectionPlaceholder": {
     "message": "Placeholder images",

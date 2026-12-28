@@ -791,6 +791,20 @@
     "message": "https ページ上で http 読み込みしているリソースが 1 個あります。ブラウザにブロックされます",
     "description": "Used when exactly one resource is mixed content."
   },
+  "leftoversForm": {
+    "message": "https ページから http へ送信するフォームが $count$ 個あります。入力内容は暗号化されずに送られ、送信前にブラウザが警告します",
+    "description": "A form on an https page whose action is http. Chrome shows a warning page before sending; it does not block.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "leftoversFormOne": {
+    "message": "https ページから http へ送信するフォームが 1 個あります。入力内容は暗号化されずに送られ、送信前にブラウザが警告します",
+    "description": "Used when exactly one form sends over http."
+  },
   "leftoversPlaceholder": {
     "message": "プレースホルダ画像サービスのままの画像が $count$ 個あります",
     "description": "placehold.co, dummyimage.com and the like: an image nobody swapped for the real one. A closed list.",
@@ -820,6 +834,14 @@
   "leftoversMixedListLabel": {
     "message": "https ページではブロックされます",
     "description": "Label above the list of mixed-content resources."
+  },
+  "leftoversSectionForm": {
+    "message": "http で送信するフォーム",
+    "description": "Heading of the section listing forms that send over http."
+  },
+  "leftoversFormListLabel": {
+    "message": "送信先",
+    "description": "Label above the list of addresses forms send to over http."
   },
   "leftoversSectionPlaceholder": {
     "message": "プレースホルダ画像",

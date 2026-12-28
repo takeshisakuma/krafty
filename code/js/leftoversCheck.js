@@ -286,6 +286,8 @@
     /** @type {{ element: Element, url: string }[]} */
     const mixed = [];
     /** @type {{ element: Element, url: string }[]} */
+    const forms = [];
+    /** @type {{ element: Element, url: string }[]} */
     const placeholder = [];
     /** @type {{ element: Element, url: string }[]} */
     const staging = [];
@@ -318,7 +320,9 @@
       if (found.kind === "local") {
         local.push(row);
       } else if (found.kind === "mixed") {
-        mixed.push(row);
+        /* A form is not blocked. The browser stops on a warning page and
+           lets the visitor send it, unencrypted. */
+        (element.localName === "form" ? forms : mixed).push(row);
       } else if (found.kind === "placeholder") {
         placeholder.push(row);
       } else {
@@ -437,6 +441,10 @@
       reportText("alert", kraftyCount("leftoversMixed", mixed.length));
     }
 
+    if (forms.length > 0) {
+      reportText("alert", kraftyCount("leftoversForm", forms.length));
+    }
+
     if (placeholder.length > 0) {
       reportText("note", kraftyCount("leftoversPlaceholder", placeholder.length));
     }
@@ -500,6 +508,10 @@
 
     if (mixed.length > 0) {
       listOf("leftoversSectionMixed", "leftoversMixedListLabel", mixed);
+    }
+
+    if (forms.length > 0) {
+      listOf("leftoversSectionForm", "leftoversFormListLabel", forms);
     }
 
     if (placeholder.length > 0) {
