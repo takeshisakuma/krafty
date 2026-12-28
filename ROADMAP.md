@@ -437,7 +437,8 @@ ready.
 | 0.19.2 | Manuscript: one column through named grid areas, links only as wide as their words — shipped (no 0.19.1) |
 | 0.19.3 | Manuscript: undo the page CSS that still got through — shipped |
 | 0.19.4 | Fixes: the copied review waits for late findings and carries what was not measured · shadow DOM named as not checked · http links no longer called mixed content · a stylesheet inside an icon no longer counts as a name · Token Check stays off, leaves out Krafty’s own overlays, lists the page background · one Tab stop per radio group — shipped |
-| 0.19.5 | False positives met on fifteen real pages: a `display: contents` main or heading, frames and closed menus that reach nobody, `property` on a meta in the body, another browser’s prefix, an SVG larger than its box, a skip link put away, a loaded face with no Latin letters, 仮 inside an ordinary word · identical rows of the copied review on one line |
+| 0.19.5 | False positives met on fifteen real pages: a `display: contents` main or heading, frames and closed menus that reach nobody, `property` on a meta in the body, another browser’s prefix, an SVG larger than its box, a skip link put away, a loaded face with no Latin letters, 仮 inside an ordinary word · identical rows of the copied review on one line — shipped |
+| 0.19.6 | Leftovers: a form sent over http is warned about, not blocked · plain images, video and audio with an http address are asked for over https, not blocked |
 
 0.10.0 starts with a debt: item 19 was committed after 0.9.0 was submitted
 and is not in the build under review, so it ships whatever else does. The
@@ -681,6 +682,8 @@ ships has to say what it did not look at, in the panel, every time.
   checker.
 - **Mixed content** — `http://` resources on an `https://` page. Fully
   decidable, and the browser blocks them, so the page is already broken.
+  Plain images, video and audio are asked for over https instead, and a form
+  is stopped by a warning page; each is a finding of its own.
 - **Placeholder image services** — `placehold.co`, `via.placeholder.com`,
   `dummyimage.com`. A closed list, no judgement involved.
 - **Developer markers in HTML comments** — TODO, FIXME, XXX, 仮, 後で,
