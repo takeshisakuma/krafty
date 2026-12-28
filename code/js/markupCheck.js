@@ -200,7 +200,7 @@
      `<a href><svg></svg></a>` is named by nothing.
      @param {Element} element */
   const ownText = (element) => {
-    const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+    const text = kraftyTextOf(element);
 
     if (text !== "") {
       return text;
@@ -371,7 +371,7 @@
 
     for (const label of document.querySelectorAll("label[for]")) {
       const target = label.getAttribute("for") ?? "";
-      const hasText = (label.textContent ?? "").trim() !== "";
+      const hasText = kraftyTextOf(label) !== "";
 
       /* Two labels can point at one field, and only one of them has to say
          something. Never let a later empty one overwrite an earlier name. */
@@ -399,7 +399,7 @@
       /* A label wrapped around the field, which needs no `for` at all. */
       const wrapping = field.closest("label");
 
-      if (wrapping && (wrapping.textContent ?? "").trim() !== "") {
+      if (wrapping && kraftyTextOf(wrapping) !== "") {
         return true;
       }
 

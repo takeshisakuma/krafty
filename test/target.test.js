@@ -31,6 +31,15 @@ async function check(html) {
 }
 
 test("target checker", async (t) => {
+  await t.test("does not take a stylesheet for the wording", async () => {
+    const result = await check(
+      `<button style="width:16px;height:16px;padding:0"><svg><style>.st0{fill:#fff}</style></svg></button>`
+    );
+
+    assert.strictEqual(result.rows.length, 1);
+    assert.doesNotMatch(result.rows[0], /st0/);
+  });
+
   await t.test("leaves out a control whose only short side is its line", async () => {
     const result = await check(`
       <a href="/news" style="display:inline-block;width:120px;height:18px">News</a>

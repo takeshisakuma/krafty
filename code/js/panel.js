@@ -553,7 +553,7 @@
    */
   globalThis.kraftyScannedNote = (into, options = {}) => {
     const scanned = document.createElement(options.tag ?? "div");
-    scanned.className = "kraftyPanelNote";
+    scanned.className = "kraftyPanelNote kraftyScanned";
     scanned.textContent = kraftyMessage("panelScannedAt", [
       options.time ?? new Date().toLocaleTimeString(),
     ]);
@@ -591,6 +591,39 @@
   };
 
   /**
+   * The text an element puts on the page, collapsed.
+   *
+   * textContent also returns what style, script and noscript hold, which
+   * nobody sees or hears. An icon carrying its own stylesheet then reads as
+   * named, and the link around it is not reported.
+   *
+   * @param {Element | null | undefined} element
+   * @returns {string}
+   */
+  globalThis.kraftyTextOf = (element) => {
+    if (!element) {
+      return "";
+    }
+
+    const UNREAD = "style, script, noscript";
+    let text = "";
+
+    if (element.querySelector(UNREAD)) {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+
+      while (walker.nextNode()) {
+        if (!walker.currentNode.parentElement?.closest(UNREAD)) {
+          text += walker.currentNode.nodeValue;
+        }
+      }
+    } else {
+      text = element.textContent ?? "";
+    }
+
+    return text.replace(/\s+/g, " ").trim();
+  };
+
+  /**
    * The text an aria-labelledby value resolves to, or "" when it resolves
    * to nothing.
    *
@@ -611,11 +644,7 @@
     labelledBy
       .trim()
       .split(/\s+/)
-      .map((id) =>
-        (document.getElementById(id)?.textContent ?? "")
-          .replace(/\s+/g, " ")
-          .trim(),
-      )
+      .map((id) => kraftyTextOf(document.getElementById(id)))
       .filter(Boolean)
       .join(" ");
 

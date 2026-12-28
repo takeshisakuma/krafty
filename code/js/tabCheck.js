@@ -94,7 +94,7 @@
       element instanceof HTMLButtonElement
     ) {
       const fromLabels = [...(element.labels ?? [])]
-        .map((one) => (one.textContent ?? "").replace(/\s+/g, " ").trim())
+        .map((one) => kraftyTextOf(one))
         .filter(Boolean)
         .join(" ");
 
@@ -118,7 +118,7 @@
       }
     }
 
-    const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+    const text = kraftyTextOf(element);
 
     if (text !== "") {
       return text;

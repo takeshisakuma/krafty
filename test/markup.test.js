@@ -1025,6 +1025,30 @@ test("markup checker", async (t) => {
     assert.strictEqual(matchingFindings(result, /caption track/).length, 0);
   });
 
+  /* textContent includes what a style, script or noscript element holds.
+     Getty Images' logo link was "named" .st0{fill:#fff} by the stylesheet
+     inside its svg, and so was missing from the nameless list. */
+  await t.test("does not take a stylesheet or a script for a name", async () => {
+    const result = await check(`
+      <a href="/style"><svg aria-hidden="true"><style>.st0{fill:#fff}</style><path d=""/></svg></a>
+      <a href="/script"><script>var a = 1;</script></a>
+      <a href="/noscript"><noscript><img src="x.png" alt="x"></noscript></a>
+      <a href="/named"><style>.b{}</style>Named</a>
+      <label for="f"><style>.c{}</style></label><input id="f">
+      <label><style>.d{}</style><input id="g"></label>
+      <span id="by"><style>.e{}</style></span><input id="h" aria-labelledby="by">
+    `);
+
+    assert.match(
+      matchingFindings(result, /links or buttons have no accessible name/)[0] ?? "",
+      /^3 /
+    );
+    assert.match(
+      matchingFindings(result, /form fields have nothing naming/)[0] ?? "",
+      /^3 /
+    );
+  });
+
   await t.test("leaves nothing behind when toggled off", async () => {
     const after = await withPage(
       { html: `<div id="d"></div><div id="d"></div>`, checkers: ["markupCheck"] },

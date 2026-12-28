@@ -118,6 +118,22 @@ async function collectReview(panels, limit = 5000) {
     lines.push(unseen, "");
   }
 
+  /* A row is a few elements side by side, set apart by the stylesheet. Their
+     text alone runs together ("h1Title"), so each piece is spaced here, and a
+     copy button's glyph is left behind. */
+  const textOf = (/** @type {Element} */ row) => {
+    const pieces = [];
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+
+    while (walker.nextNode()) {
+      if (!walker.currentNode.parentElement?.closest("button")) {
+        pieces.push(walker.currentNode.nodeValue);
+      }
+    }
+
+    return pieces.join(" ").replace(/\s+/g, " ").trim();
+  };
+
   for (const { id, title } of panels) {
     const panel = document.getElementById(id);
     const unfinished = globalThis.kraftyPending?.[id] !== undefined;
@@ -148,6 +164,14 @@ async function collectReview(panels, limit = 5000) {
       lines.push(`  ${summary.textContent}`);
     }
 
+    /* What the panel says it could not measure or left out. Beside the
+       summary, because "nothing wrong" is not true without it. */
+    for (const note of root.querySelectorAll(
+      ".kraftyPanelNote:not(.kraftyScanned)"
+    )) {
+      lines.push(`  ${note.textContent}`);
+    }
+
     for (const finding of root.querySelectorAll(".kraftyCheck")) {
       lines.push(`  - ${finding.textContent}`);
     }
@@ -158,7 +182,7 @@ async function collectReview(panels, limit = 5000) {
     for (const row of root.querySelectorAll(
       ".kraftyPanelList li, .kraftyImageList li"
     )) {
-      lines.push(`  - ${(row.textContent ?? "").replace(/\s+/g, " ").trim()}`);
+      lines.push(`  - ${textOf(row)}`);
     }
 
     /* Heading and landmark keep their map in .kraftyOutline. The indent is
@@ -168,8 +192,7 @@ async function collectReview(panels, limit = 5000) {
       const depth =
         Number(/** @type {HTMLElement} */ (row).dataset.kraftyDepth ?? "0") ||
         0;
-      const text = (row.textContent ?? "").replace(/\s+/g, " ").trim();
-      lines.push(`  - ${"  ".repeat(depth)}${text}`);
+      lines.push(`  - ${"  ".repeat(depth)}${textOf(row)}`);
     }
 
     lines.push("");

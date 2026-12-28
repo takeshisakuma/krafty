@@ -87,6 +87,9 @@ declare var kraftyTrack: (id: string, work: Promise<unknown>) => void;
 /* That unfinished work, by panel id. Absent until something is tracked. */
 declare var kraftyPending: Record<string, Promise<void>> | undefined;
 
+/* An element's text without what style, script and noscript hold. */
+declare var kraftyTextOf: (element: Element | null | undefined) => string;
+
 /* Text an aria-labelledby value resolves to, or "" when none of the ids
    name an element that has text. The rest of each checker's name rules
    stay in that checker. */

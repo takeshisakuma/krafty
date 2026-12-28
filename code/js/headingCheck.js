@@ -76,7 +76,7 @@
      * @returns {string}
      */
     const labelOf = (element) => {
-      const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+      const text = kraftyTextOf(element);
 
       if (text !== "") {
         return text;

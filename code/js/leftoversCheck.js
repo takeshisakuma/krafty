@@ -20,7 +20,8 @@
    there, and flagging them would be noise on the developer's own screen.
 
    Mixed content - an http resource on an https page. The browser blocks it,
-   so the page is already broken; there is nothing to weigh. Covered by the
+   so the page is already broken; there is nothing to weigh. Only what the
+   page loads: a link to an http address is not one. Covered by the
    https harness in test/support.js.
 
    A placeholder image service - placehold.co, dummyimage.com and the like -
@@ -116,8 +117,9 @@
      it. The order is the priority: an unreachable host is worth saying before
      the protocol it used, and a placeholder before that it happens to be
      http.
-     @param {string} value */
-  const classify = (value) => {
+     @param {string} value
+     @param {boolean} loaded whether the page itself uses the address */
+  const classify = (value, loaded) => {
     /** @type {URL} */
     let url;
 
@@ -144,7 +146,7 @@
       return { kind: "placeholder", url: url.href };
     }
 
-    if (location.protocol === "https:" && url.protocol === "http:") {
+    if (loaded && location.protocol === "https:" && url.protocol === "http:") {
       return { kind: "mixed", url: url.href };
     }
 
@@ -215,17 +217,41 @@
   const isDummy = (text) =>
     DUMMY_RUN.test(text) || DUMMY_WHOLE.has(text.toLowerCase());
 
+  /* The link relations a page fetches. The rest - canonical, alternate,
+     search - name an address and leave it alone. */
+  const FETCHED_RELS = new Set([
+    "stylesheet",
+    "icon",
+    "preload",
+    "modulepreload",
+    "prefetch",
+    "manifest",
+  ]);
+
+  /** Whether an element's href is loaded by the page rather than somewhere
+     to go. Only a loaded one can be mixed content: an http link on an https
+     page is an ordinary link, and nothing blocks it.
+     @param {Element} element */
+  const loadsHref = (element) =>
+    element.localName === "link"
+      ? (element.getAttribute("rel") ?? "")
+          .toLowerCase()
+          .split(/\s+/)
+          .some((rel) => FETCHED_RELS.has(rel))
+      : ["image", "use", "feImage"].includes(element.localName);
+
   /** Every address an element carries. src, href and action are one each;
      srcset is a comma-separated list, each entry a URL and an optional
      descriptor.
      @param {Element} element */
   const addressesOf = (element) => {
+    /** @type {{ value: string, loaded: boolean }[]} */
     const out = [];
 
     for (const attribute of ["src", "href", "action"]) {
       const value = element.getAttribute(attribute);
       if (value) {
-        out.push(value);
+        out.push({ value, loaded: attribute !== "href" || loadsHref(element) });
       }
     }
 
@@ -235,7 +261,7 @@
       for (const part of srcset.split(",")) {
         const url = part.trim().split(/\s+/)[0];
         if (url) {
-          out.push(url);
+          out.push({ value: url, loaded: true });
         }
       }
     }
@@ -274,8 +300,8 @@
          and listing it once per bad attribute would only pad the count. */
       let found = null;
 
-      for (const address of addressesOf(element)) {
-        found = classify(address);
+      for (const { value, loaded } of addressesOf(element)) {
+        found = classify(value, loaded);
         if (found) {
           break;
         }

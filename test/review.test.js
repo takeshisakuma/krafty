@@ -219,7 +219,7 @@ test("the review includes heading and landmark outlines", async () => {
   );
   assert.match(
     review,
-    /^  - {3}h2Section$/m,
+    /^  - {3}h2 Section$/m,
     `heading indent is kept in the paste, got:\n${review}`
   );
   assert.match(
@@ -379,6 +379,52 @@ test("counting alts leaves labels that are already up", async () => {
   assert.strictEqual(counted.census.missing, 1);
   assert.strictEqual(counted.census.empty, 1);
   assert.strictEqual(counted.census.present, 1);
+});
+
+test("the review reads as lines, not as run-together labels", async () => {
+  const PANELS_HERE = [
+    { id: "js-kraftyMarkupInformation", title: "Markup Check" },
+    { id: "js-kraftyImageInformation", title: "Image Check" },
+    { id: "js-kraftyHeadingInformation", title: "Heading Check" },
+    { id: "js-kraftyTabInformation", title: "Tab Check" },
+  ];
+
+  const review = await withPage(
+    {
+      html: `<style>img { width: 50px; height: 50px; }</style>
+             <h1>Title</h1><h2 style="display:none">Gone</h2>
+             <p id="dup"></p><p id="dup"></p>
+             <a href="/in">Sign in</a>
+             <img src="/never.png" alt="x">`,
+      checkers: ["markupCheck", "headingCheck", "tabCheck", "imageCheck"],
+      serve: "/",
+    },
+    async (page) => {
+      await page.waitForSelector("#js-kraftyImageInformation");
+
+      return page.evaluate(
+        ([source, panels]) =>
+          new Function(
+            `${source}; return collectReview(${JSON.stringify(panels)});`
+          )(),
+        /** @type {[string, typeof PANELS_HERE]} */ ([
+          collectReview,
+          PANELS_HERE,
+        ])
+      );
+    }
+  );
+
+  assert.match(review, /^ {2}- h1 Title$/m);
+  assert.match(review, /^ {2}- #dup × 2$/m);
+  assert.match(review, /^ {2}- a Sign in$/m);
+  assert.match(review, /^ {2}- never\.png$/m, "the copy button is not text");
+
+  /* What a panel says it left out belongs in the copy as much as what it
+     found. When it scanned does not: the paste is of now. */
+  assert.match(review, /^ {2}1 image could not be measured/m);
+  assert.match(review, /^ {2}1 heading is hidden from everyone/m);
+  assert.doesNotMatch(review, /Scanned/);
 });
 
 /* Three checkers are not done when their script returns: the token audit

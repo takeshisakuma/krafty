@@ -61,6 +61,14 @@ test("tab checker", async (t) => {
     assert.match(result.rows[0], /Email address/);
   });
 
+  await t.test("does not read a stylesheet out as a name", async () => {
+    const result = await check(
+      `<a href="/x"><svg width="9" height="9"><style>.st0{fill:#fff}</style></svg></a>`
+    );
+
+    assert.deepStrictEqual(result.rows, ["a(no name)"]);
+  });
+
   /* Compared with Chrome pressing Tab, not with a list written by hand:
      which radio in a group takes the stop is the browser's rule. */
   const RADIOS = {

@@ -93,8 +93,8 @@
       return false;
     }
 
-    const own = (element.textContent ?? "").replace(/\s+/g, " ").trim();
-    const all = (parent.textContent ?? "").replace(/\s+/g, " ").trim();
+    const own = kraftyTextOf(element);
+    const all = kraftyTextOf(parent);
 
     return all.length > own.length;
   };
@@ -107,7 +107,7 @@
    */
   const wordsOf = (element) => {
     const named = (element.getAttribute("aria-label") ?? "").trim();
-    const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+    const text = kraftyTextOf(element);
 
     return (named || text).slice(0, 40);
   };
@@ -124,7 +124,7 @@
     }
 
     const named = (element.getAttribute("aria-label") ?? "").trim();
-    const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+    const text = kraftyTextOf(element);
     const shown = (named || text).slice(0, 40);
 
     if (shown !== "") {

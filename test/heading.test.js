@@ -98,6 +98,17 @@ const matching = (findings, pattern) =>
   findings.filter((f) => pattern.test(f.text));
 
 test("heading checker", async (t) => {
+  await t.test("does not take a stylesheet for the text", async () => {
+    const result = await check(
+      `<h1><svg><style>.st0{fill:#fff}</style></svg></h1>`
+    );
+
+    assert.ok(
+      result.outline.every((entry) => !entry.text.includes("st0")),
+      JSON.stringify(result.outline)
+    );
+  });
+
   await t.test("accepts a well formed outline", async () => {
     const result = await check(
       `<h1>Page</h1><h2>One</h2><h3>Detail</h3><h2>Two</h2>`

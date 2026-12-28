@@ -220,6 +220,45 @@ test("leftovers checker", async (t) => {
     assert.match(result.summary, /automatically/);
   });
 
+  await t.test("calls an address mixed content only where it is loaded", async () => {
+    /** @param {string} html @returns {Promise<string[]>} */
+    const mixed = (html) =>
+      withPage(
+        { html, checkers: ["leftoversCheck"], serve: "/", https: true },
+        (page) =>
+          page.evaluate(() =>
+            [
+              ...(kraftyPanelRoot(
+                document.getElementById("js-kraftyLeftoversInformation")
+              )?.querySelectorAll(".kraftyPanelList code") ?? []),
+            ].map((item) => item.textContent ?? "")
+          )
+      );
+
+    /* An address to go to, or to read about the page. Nothing is fetched,
+       so there is nothing for the browser to block. */
+    assert.deepStrictEqual(
+      await mixed(`
+        <a href="http://example.com/a">Link</a>
+        <map name="m"><area href="http://example.com/b" alt="b"></map>
+        <link rel="search" href="http://example.com/opensearch.xml">
+        <link rel="canonical" href="http://example.com/c">
+        <link rel="alternate" hreflang="en" href="http://example.com/d">`),
+      []
+    );
+
+    const loaded = await mixed(`
+      <link rel="stylesheet" href="http://example.com/1.css">
+      <link rel="shortcut icon" href="http://example.com/2.ico">
+      <link rel="preload" as="font" href="http://example.com/3.woff2">
+      <iframe src="http://example.com/4.html"></iframe>
+      <img srcset="http://example.com/5.png 2x">
+      <svg><image href="http://example.com/6.png"/></svg>
+      <form action="http://example.com/7"></form>`);
+
+    assert.strictEqual(loaded.length, 7, loaded.join("\n"));
+  });
+
   await t.test("leaves a fragment or mailto alone", async () => {
     /* new URL throws on these against about:blank, and there is nothing to
        classify anyway. They must not become findings or errors. */
