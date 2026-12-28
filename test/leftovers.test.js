@@ -350,6 +350,56 @@ test("leftovers checker", async (t) => {
     ]);
   });
 
+  await t.test("reads where a submit button sends the form", async () => {
+    /** @param {string} html */
+    const read = (html) =>
+      withPage(
+        { html, checkers: ["leftoversCheck"], serve: "/", https: true },
+        (page) =>
+          page.evaluate(() => {
+            const root = kraftyPanelRoot(
+              document.getElementById("js-kraftyLeftoversInformation")
+            );
+            /** @param {string} selector */
+            const texts = (selector) =>
+              [...(root?.querySelectorAll(selector) ?? [])].map(
+                (item) => item.textContent ?? ""
+              );
+
+            return {
+              findings: texts(".kraftyCheck"),
+              rows: texts(".kraftyPanelList code"),
+            };
+          })
+      );
+
+    const sent = await read(`
+      <form action="http://example.com/0">
+        <button formaction="http://example.com/1">a</button>
+        <input type="submit" formaction="http://example.com/2">
+      </form>
+      <form id="far"></form>
+      <input type="image" alt="b" src="/b.png" form="far" formaction="http://example.com/3">
+      <form><button formaction="http://localhost:3000/4">c</button></form>`);
+
+    /* Three addresses, and two forms. */
+    assert.strictEqual(matchingFindings(sent, /\b2 forms\b.*warns/).length, 1);
+    assert.strictEqual(matchingFindings(sent, /over https instead/).length, 0);
+    assert.deepStrictEqual([...sent.rows].sort(), [
+      "http://example.com/0",
+      "http://example.com/1",
+      "http://example.com/2",
+      "http://example.com/3",
+      "http://localhost:3000/4",
+    ]);
+
+    /* Neither of these sends anything. */
+    const idle = await read(`
+      <form><button type="button" formaction="http://example.com/1">a</button></form>
+      <button formaction="http://example.com/2">b</button>`);
+    assert.deepStrictEqual(idle.findings, []);
+  });
+
   await t.test("leaves a fragment or mailto alone", async () => {
     /* new URL throws on these against about:blank, and there is nothing to
        classify anyway. They must not become findings or errors. */

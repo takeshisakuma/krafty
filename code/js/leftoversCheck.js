@@ -274,19 +274,41 @@
     }
   };
 
-  /** Every address an element carries. src, href and action are one each;
+  /** The form a button sends. Only a submit button sends one, and only then
+     does its formaction, which wins over the form's own action, count.
+     @param {Element} element */
+  const formSentBy = (element) =>
+    (element instanceof HTMLButtonElement && element.type === "submit") ||
+    (element instanceof HTMLInputElement &&
+      (element.type === "submit" || element.type === "image"))
+      ? element.form
+      : null;
+
+  /** Every address an element carries. src, href and action are one each,
+     and so is the formaction of a button that sends a form;
      srcset is a comma-separated list, each entry a URL and an optional
      descriptor.
      @param {Element} element */
   const addressesOf = (element) => {
-    /** @type {{ value: string, loaded: boolean }[]} */
+    /** @type {{ value: string, loaded: boolean, form?: Element }[]} */
     const out = [];
 
     for (const attribute of ["src", "href", "action"]) {
       const value = element.getAttribute(attribute);
       if (value) {
-        out.push({ value, loaded: attribute !== "href" || loadsHref(element) });
+        out.push({
+          value,
+          loaded: attribute !== "href" || loadsHref(element),
+          form: attribute === "action" ? element : undefined,
+        });
       }
+    }
+
+    const form = formSentBy(element);
+    const formaction = element.getAttribute("formaction");
+
+    if (form && formaction) {
+      out.push({ value: formaction, loaded: true, form });
     }
 
     const srcset = element.getAttribute("srcset");
@@ -321,13 +343,16 @@
     const upgraded = [];
     /** @type {{ element: Element, url: string }[]} */
     const forms = [];
+    /* Counted apart from the rows: one form can have several buttons. */
+    /** @type {Set<Element>} */
+    const formsSent = new Set();
     /** @type {{ element: Element, url: string }[]} */
     const placeholder = [];
     /** @type {{ element: Element, url: string }[]} */
     const staging = [];
 
     for (const element of document.querySelectorAll(
-      "[src], [href], [srcset], [action]"
+      "[src], [href], [srcset], [action], [formaction]"
     )) {
       if (element.closest(".kraftyPanel")) {
         continue;
@@ -337,10 +362,13 @@
          in the priority classify() decides. An element is a place to look,
          and listing it once per bad attribute would only pad the count. */
       let found = null;
+      /** @type {Element | undefined} */
+      let sends;
 
-      for (const { value, loaded } of addressesOf(element)) {
+      for (const { value, loaded, form } of addressesOf(element)) {
         found = classify(value, loaded);
         if (found) {
+          sends = form;
           break;
         }
       }
@@ -356,8 +384,9 @@
       } else if (found.kind === "mixed") {
         /* A form is not blocked. The browser stops on a warning page and
            lets the visitor send it, unencrypted. */
-        if (element.localName === "form") {
+        if (sends) {
           forms.push(row);
+          formsSent.add(sends);
         } else if (isUpgraded(element)) {
           upgraded.push(row);
         } else {
@@ -482,7 +511,7 @@
     }
 
     if (forms.length > 0) {
-      reportText("alert", kraftyCount("leftoversForm", forms.length));
+      reportText("alert", kraftyCount("leftoversForm", formsSent.size));
     }
 
     if (upgraded.length > 0) {
